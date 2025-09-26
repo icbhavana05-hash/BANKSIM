@@ -1,0 +1,290 @@
+'use client';
+
+import { useState, useTransition, useEffect, useMemo } from 'react';
+import { getSafeSequence } from '@/app/actions';
+import type { SafeSequenceOutput } from '@/ai/flows/safe-sequence-determination';
+
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { Loader2, CheckCircle, XCircle, BrainCircuit } from 'lucide-react';
+import { Separator } from '@/components/ui/separator';
+import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
+
+const MatrixTable = ({
+  title,
+  rows,
+  cols,
+  matrix,
+  onMatrixChange,
+  isEditable = true,
+}: {
+  title: string;
+  rows: number;
+  cols: number;
+  matrix: number[][];
+  onMatrixChange?: (pIndex: number, rIndex: number, value: number) => void;
+  isEditable?: boolean;
+}) => (
+  <Card>
+    <CardHeader>
+      <CardTitle className="text-lg">{title}</CardTitle>
+    </CardHeader>
+    <CardContent>
+      <div className="overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Process</TableHead>
+              {Array.from({ length: cols }, (_, i) => (
+                <TableHead key={i} className="text-center">
+                  R{i}
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {Array.from({ length: rows }, (_, pIndex) => (
+              <TableRow key={pIndex}>
+                <TableCell className="font-medium">P{pIndex}</TableCell>
+                {Array.from({ length: cols }, (_, rIndex) => (
+                  <TableCell key={rIndex}>
+                    {isEditable && onMatrixChange ? (
+                      <Input
+                        type="number"
+                        min="0"
+                        className="w-20 text-center"
+                        value={matrix[pIndex]?.[rIndex] ?? 0}
+                        onChange={(e) => onMatrixChange(pIndex, rIndex, parseInt(e.target.value) || 0)}
+                      />
+                    ) : (
+                      <div className="w-20 text-center py-2">{matrix[pIndex]?.[rIndex] ?? 0}</div>
+                    )}
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </CardContent>
+  </Card>
+);
+
+export function BankersAlgorithmSimulator() {
+  const [numProcesses, setNumProcesses] = useState(5);
+  const [numResources, setNumResources] = useState(3);
+  const [allocation, setAllocation] = useState<number[][]>([]);
+  const [maxNeed, setMaxNeed] = useState<number[][]>([]);
+  const [available, setAvailable] = useState<number[]>([]);
+  
+  const [result, setResult] = useState<SafeSequenceOutput | null>(null);
+  const [isPending, startTransition] = useTransition();
+  const { toast } = useToast();
+
+  const defaultValues = {
+    allocation: [[0,1,0], [2,0,0], [3,0,2], [2,1,1], [0,0,2]],
+    maxNeed: [[7,5,3], [3,2,2], [9,0,2], [4,2,2], [5,3,3]],
+    available: [3,3,2],
+  };
+
+  useEffect(() => {
+    setAllocation(Array.from({ length: numProcesses }, (_, p) => 
+      Array.from({ length: numResources }, (_, r) => defaultValues.allocation[p]?.[r] ?? 0)
+    ));
+    setMaxNeed(Array.from({ length: numProcesses }, (_, p) => 
+      Array.from({ length: numResources }, (_, r) => defaultValues.maxNeed[p]?.[r] ?? 0)
+    ));
+    setAvailable(Array.from({ length: numResources }, (_, r) => defaultValues.available[r] ?? 0));
+  }, [numProcesses, numResources]);
+
+  const need = useMemo(() => 
+    Array.from({ length: numProcesses }, (_, p) => 
+      Array.from({ length: numResources }, (_, r) => 
+        (maxNeed[p]?.[r] ?? 0) - (allocation[p]?.[r] ?? 0)
+      )
+    ), [numProcesses, numResources, maxNeed, allocation]
+  );
+  
+  const handleMatrixChange = (pIndex: number, rIndex: number, value: number, type: 'allocation' | 'max') => {
+    const setter = type === 'allocation' ? setAllocation : setMaxNeed;
+    setter(prev => {
+      const newMatrix = prev.map(row => [...row]);
+      if (newMatrix[pIndex]) {
+        newMatrix[pIndex][rIndex] = value;
+      }
+      return newMatrix;
+    });
+  };
+
+  const handleAvailableChange = (rIndex: number, value: number) => {
+    setAvailable(prev => {
+      const newAvailable = [...prev];
+      newAvailable[rIndex] = value;
+      return newAvailable;
+    });
+  };
+
+  const handleSubmit = () => {
+    setResult(null);
+    startTransition(async () => {
+      const res = await getSafeSequence({
+        processes: numProcesses,
+        resources: numResources,
+        allocation,
+        maxNeed,
+        available,
+      });
+      setResult(res);
+      if (!res.isSafe && res.explanation.includes('error')) {
+        toast({
+            variant: "destructive",
+            title: "Error",
+            description: res.explanation,
+        });
+      }
+    });
+  };
+
+  const chartData = useMemo(() => {
+    const totalAllocation = Array(numResources).fill(0);
+    for (let p = 0; p < numProcesses; p++) {
+        for (let r = 0; r < numResources; r++) {
+            totalAllocation[r] += allocation[p]?.[r] ?? 0;
+        }
+    }
+    
+    return Array.from({ length: numResources }, (_, r) => ({
+      name: `Resource ${r}`,
+      Allocated: totalAllocation[r],
+      Available: available[r] ?? 0,
+    }));
+  }, [numProcesses, numResources, allocation, available]);
+
+  return (
+    <div className="space-y-8">
+      <Card>
+        <CardHeader>
+          <CardTitle>System Configuration</CardTitle>
+          <CardDescription>Define the number of processes and resources in the system.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid md:grid-cols-2 gap-6">
+          <div className="space-y-2">
+            <Label htmlFor="numProcesses">Number of Processes</Label>
+            <Input id="numProcesses" type="number" min="1" value={numProcesses} onChange={(e) => setNumProcesses(parseInt(e.target.value) || 1)} />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="numResources">Number of Resources</Label>
+            <Input id="numResources" type="number" min="1" value={numResources} onChange={(e) => setNumResources(parseInt(e.target.value) || 1)} />
+          </div>
+        </CardContent>
+      </Card>
+      
+      <div className="grid lg:grid-cols-2 xl:grid-cols-3 gap-6">
+        <MatrixTable title="Allocation" rows={numProcesses} cols={numResources} matrix={allocation} onMatrixChange={(p, r, v) => handleMatrixChange(p, r, v, 'allocation')} />
+        <MatrixTable title="Maximum Need" rows={numProcesses} cols={numResources} matrix={maxNeed} onMatrixChange={(p, r, v) => handleMatrixChange(p, r, v, 'max')} />
+        <MatrixTable title="Remaining Need" rows={numProcesses} cols={numResources} matrix={need} isEditable={false} />
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Available Resources</CardTitle>
+          <CardDescription>Specify the number of available instances for each resource type.</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-4">
+          {Array.from({ length: numResources }, (_, rIndex) => (
+            <div key={rIndex} className="space-y-2">
+              <Label htmlFor={`available-r${rIndex}`}>Resource {rIndex}</Label>
+              <Input id={`available-r${rIndex}`} type="number" min="0" className="w-24 text-center" value={available[rIndex] ?? 0} onChange={(e) => handleAvailableChange(rIndex, parseInt(e.target.value) || 0)} />
+            </div>
+          ))}
+        </CardContent>
+      </Card>
+
+       <div className="text-center">
+        <Button size="lg" onClick={handleSubmit} disabled={isPending}>
+          {isPending ? (
+            <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Analyzing...</>
+          ) : (
+            <><BrainCircuit className="mr-2 h-4 w-4" /> Determine Safe Sequence</>
+          )}
+        </Button>
+      </div>
+
+      {isPending && (
+          <div className="flex justify-center items-center flex-col gap-4 p-8">
+            <Loader2 className="h-16 w-16 animate-spin text-primary"/>
+            <p className="text-muted-foreground">AI is determining the safe sequence...</p>
+          </div>
+      )}
+
+      {result && (
+        <Card className={cn(
+          "transition-all duration-500",
+          result.isSafe ? "border-accent" : "border-destructive"
+        )}>
+          <CardHeader className="flex flex-row items-center gap-4 space-y-0">
+             {result.isSafe ? 
+                <CheckCircle className="w-10 h-10 text-accent" /> : 
+                <XCircle className="w-10 h-10 text-destructive" />
+             }
+            <div>
+              <CardTitle className={cn(result.isSafe ? "text-accent" : "text-destructive")}>
+                {result.isSafe ? 'System is in a Safe State' : 'System is in an Unsafe State'}
+              </CardTitle>
+              <CardDescription>
+                The AI has analyzed the current resource allocation.
+              </CardDescription>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {result.isSafe && result.safeSequence.length > 0 && (
+                <div className="space-y-2">
+                    <h3 className="font-semibold">Safe Sequence Found:</h3>
+                    <div className="flex flex-wrap gap-2">
+                    {result.safeSequence.map((p, index) => (
+                        <div key={index} className="flex items-center">
+                            <Badge variant="secondary">P{p}</Badge>
+                            {index < result.safeSequence.length - 1 && <span className="mx-2 text-muted-foreground">&rarr;</span>}
+                        </div>
+                    ))}
+                    </div>
+                </div>
+            )}
+             <div className="space-y-2">
+                <h3 className="font-semibold">AI Explanation:</h3>
+                <Alert variant={result.isSafe ? 'default' : 'destructive'}>
+                    <AlertDescription className="whitespace-pre-wrap font-mono text-sm leading-relaxed">{result.explanation}</AlertDescription>
+                </Alert>
+             </div>
+          </CardContent>
+        </Card>
+      )}
+
+       <Card>
+          <CardHeader>
+            <CardTitle>Resource Usage Visualization</CardTitle>
+            <CardDescription>A visual summary of allocated vs. available resources.</CardDescription>
+          </CardHeader>
+          <CardContent className="h-[300px] w-full">
+            <ResponsiveContainer>
+              <BarChart data={chartData}>
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="name" />
+                <YAxis />
+                <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }}/>
+                <Legend />
+                <Bar dataKey="Allocated" fill="hsl(var(--primary))" />
+                <Bar dataKey="Available" fill="hsl(var(--accent))" />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+    </div>
+  );
+}
