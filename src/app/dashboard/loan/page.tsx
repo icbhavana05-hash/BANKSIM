@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useTransition } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import {
   Card,
@@ -22,6 +23,8 @@ import {
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
+import { getSafeSequence } from '@/app/actions';
+import { Loader2 } from 'lucide-react';
 
 const formSchema = z.object({
   name: z.string().min(2, {
@@ -32,27 +35,92 @@ const formSchema = z.object({
   }),
 });
 
+// This represents the current state of the bank's resources.
+// In a real-world app, this would come from a database.
+const currentBankState = {
+  processes: 5,
+  resources: 3,
+  allocation: [
+    [0, 1, 0],
+    [2, 0, 0],
+    [3, 0, 2],
+    [2, 1, 1],
+    [0, 0, 2],
+  ],
+  maxNeed: [
+    [7, 5, 3],
+    [3, 2, 2],
+    [9, 0, 2],
+    [4, 2, 2],
+    [5, 3, 3],
+  ],
+  available: [3, 3, 2],
+};
+
 export default function LoanPage() {
   const { toast } = useToast();
+  const [isPending, startTransition] = useTransition();
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: '',
-      amount: '' as any,
+      amount: '',
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    // This is a simulation.
-    // In a real scenario, this would trigger a resource request check.
-    // Here, we just show a toast message indicating an unsafe state.
-    toast({
-      variant: 'destructive',
-      title: 'Loan Application Denied',
-      description: `Loan for ${values.name} of $${values.amount.toLocaleString()} was denied. Granting this loan would put the bank in an unsafe state.`,
-      duration: 5000,
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    startTransition(async () => {
+      // Simulate the loan request as a new process (e.g., P_new)
+      // For simplicity, we'll model the loan as a request for the first resource type (R0).
+      // Let's assume the max need for this loan is the requested amount, and allocation is initially 0.
+      const loanRequestAmount = Math.ceil(values.amount / 1000); // Scale down for simulation
+      
+      if (loanRequestAmount > currentBankState.available[0]) {
+         toast({
+          variant: 'destructive',
+          title: 'Loan Application Denied',
+          description: `Insufficient resources. The requested amount exceeds available funds.`,
+          duration: 5000,
+        });
+        return;
+      }
+
+      // Create a hypothetical future state
+      const newProcessIndex = currentBankState.processes;
+      const hypotheticalAllocation = [...currentBankState.allocation, Array(currentBankState.resources).fill(0)];
+      const hypotheticalMaxNeed = [...currentBankState.maxNeed, Array(currentBankState.resources).fill(0)];
+      
+      // The new loan request is for the first resource type
+      hypotheticalMaxNeed[newProcessIndex][0] = loanRequestAmount;
+      
+      const result = await getSafeSequence({
+        processes: currentBankState.processes + 1,
+        resources: currentBankState.resources,
+        allocation: hypotheticalAllocation,
+        maxNeed: hypotheticalMaxNeed,
+        available: currentBankState.available,
+      });
+
+      if (result.isSafe) {
+        toast({
+          variant: 'default',
+          className: 'bg-accent text-accent-foreground',
+          title: 'Loan Application Approved!',
+          description: `Loan for ${values.name} of $${values.amount.toLocaleString()} was approved. The system remains in a safe state.`,
+          duration: 5000,
+        });
+      } else {
+        toast({
+          variant: 'destructive',
+          title: 'Loan Application Denied',
+          description: `Granting the loan for ${values.name} of $${values.amount.toLocaleString()} would put the bank in an unsafe state.`,
+          duration: 5000,
+        });
+      }
+
+      form.reset();
     });
-    form.reset();
   }
 
   return (
@@ -66,7 +134,8 @@ export default function LoanPage() {
         <CardHeader>
           <CardTitle>Loan Application Details</CardTitle>
           <CardDescription>
-            Submit your loan application. Our system will check for resource availability.
+            Submit your loan application. Our AI will check for resource availability
+            to ensure system stability.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -79,7 +148,7 @@ export default function LoanPage() {
                   <FormItem>
                     <FormLabel>Full Name</FormLabel>
                     <FormControl>
-                      <Input placeholder="e.g., Jane Smith" {...field} />
+                      <Input placeholder="e.g., Jane Smith" {...field} disabled={isPending} />
                     </FormControl>
                     <FormDescription>
                       Your legal full name.
@@ -95,16 +164,25 @@ export default function LoanPage() {
                   <FormItem>
                     <FormLabel>Loan Amount ($)</FormLabel>
                     <FormControl>
-                      <Input type="number" placeholder="e.g., 5000" {...field} />
+                      <Input
+                        type="number"
+                        placeholder="e.g., 5000"
+                        {...field}
+                        onChange={(e) => field.onChange(e.target.value === '' ? '' : Number(e.target.value))}
+                        disabled={isPending}
+                      />
                     </FormControl>
-                     <FormDescription>
+                    <FormDescription>
                       The amount you wish to borrow.
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-              <Button type="submit">Submit Application</Button>
+              <Button type="submit" disabled={isPending}>
+                {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isPending ? 'Analyzing...' : 'Submit Application'}
+              </Button>
             </form>
           </Form>
         </CardContent>
