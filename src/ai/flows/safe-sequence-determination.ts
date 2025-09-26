@@ -72,32 +72,17 @@ const prompt = ai.definePrompt({
   - Current Loans (Allocated): {{json allocation}}
   - Available Bank Capital: {{json available}}
 
-  **Follow these steps exactly:**
-
-  **Step 1: Calculate Available Credit (Remaining Need).**
-  For each customer, calculate their 'Available Credit' (Remaining Need) by subtracting their 'Current Loans' from their 'Credit Line'.
-  Available Credit = Credit Line - Current Loans.
-
-  **Step 2: Find a Servicable Customer.**
-  Initialize a 'Work' vector equal to the 'Available Bank Capital'. Initialize a 'Finish' array of booleans (one for each customer) to all 'false'.
-  Iterate through the customers. Find a customer 'i' such that 'Finish[i]' is false AND their 'Available Credit' is less than or equal to the 'Work' vector (for all capital types).
-
-  **Step 3: Simulate Servicing the Customer.**
-  If you find such a customer 'i' in Step 2:
-    - Add customer 'i' to the safe sequence.
-    - Update the 'Work' vector by adding the 'Current Loans' of customer 'i' to it. (Work = Work + Current Loans[i]).
-    - Set 'Finish[i]' to true.
-    - Go back to Step 2 and repeat the process of finding the next serviceable customer.
-
-  **Step 4: Determine the Final State.**
-  If all customers have 'Finish' set to 'true' after the process, the system is in a **safe state**. The sequence you found is the safe sequence.
-  If you iterate through all remaining customers and cannot find one that satisfies the condition in Step 2, the system is in an **unsafe state** because a deadlock is possible.
-
   **Your Task:**
-  1.  Perform the algorithm as described above.
-  2.  In your explanation, clearly show the calculation of 'Available Credit'.
-  3.  Detail each step of your search for a safe sequence, showing how the 'Work' vector changes and which customer is chosen at each step.
-  4.  Conclude with whether the state is safe or unsafe and provide the final safe sequence if one exists. If unsafe, explain why you could not complete the sequence.
+  1.  **Calculate Available Credit (Remaining Need):** For each customer, calculate their 'Available Credit' (Remaining Need) by subtracting 'Current Loans' from their 'Credit Line'.
+  2.  **Execute the Banker's Algorithm:**
+      - Initialize a 'Work' vector equal to 'Available Bank Capital' and a 'Finish' array (all 'false').
+      - Repeatedly search for a customer whose 'Available Credit' is less than or equal to the 'Work' vector and who is not yet 'Finished'.
+      - When you find one, add them to the safe sequence, and add their 'Current Loans' back to the 'Work' vector, marking them as 'Finished'.
+      - Continue until no more customers can be serviced.
+  3.  **Determine the Result:**
+      - If all customers are marked 'Finished', the system is in a **safe state**. Provide the sequence.
+      - If you cannot find any more serviceable customers but some are still not 'Finished', the system is in an **unsafe state**. Explain why a deadlock is possible.
+  4.  **Provide an Explanation:** In your explanation, detail the steps you took. Show the initial 'Available Credit' calculation and describe the iterative process of finding the safe sequence, including how the 'Work' vector changed. Conclude with the final safety status.
   
   Ensure the output is valid JSON.
   `,
