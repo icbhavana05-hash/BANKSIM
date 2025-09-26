@@ -38,7 +38,7 @@ export default function LoanPage() {
     resolver: zodResolver(formSchema),
     defaultValues: {
       name: '',
-      amount: undefined,
+      amount: '' as any,
     },
   });
 
