@@ -14,23 +14,23 @@ import {z} from 'genkit';
 const SafeSequenceInputSchema = z.object({
   processes: z
     .number()
-    .describe('The number of processes in the system.'),
+    .describe('The number of customers in the system.'),
   resources: z
     .number()
-    .describe('The number of resource types in the system.'),
+    .describe('The number of capital types in the system.'),
   maxNeed: z
     .array(z.array(z.number()))
     .describe(
-      'A 2D array representing the maximum need of each process for each resource type.'
+      'A 2D array representing the credit line of each customer for each capital type.'
     ),
   allocation: z
     .array(z.array(z.number()))
     .describe(
-      'A 2D array representing the current allocation of each resource type to each process.'
+      'A 2D array representing the current loans of each capital type to each customer.'
     ),
   available: z
     .array(z.number())
-    .describe('An array representing the currently available resources of each type.'),
+    .describe('An array representing the currently available capital of each type.'),
 });
 export type SafeSequenceInput = z.infer<typeof SafeSequenceInputSchema>;
 
@@ -38,10 +38,10 @@ const SafeSequenceOutputSchema = z.object({
   isSafe: z.boolean().describe('Whether a safe sequence exists or not.'),
   safeSequence: z
     .array(z.number())
-    .describe('The safe sequence of processes, if it exists.'),
+    .describe('The safe sequence of customers, if it exists.'),
   explanation: z
     .string()
-    .describe('An explanation of how the safe sequence was determined.'),
+    .describe('An explanation of how the safe sequence was determined, using banking terms like "customer", "capital", "loans", and "credit lines".'),
 });
 export type SafeSequenceOutput = z.infer<typeof SafeSequenceOutputSchema>;
 
@@ -55,21 +55,30 @@ const prompt = ai.definePrompt({
   name: 'safeSequencePrompt',
   input: {schema: SafeSequenceInputSchema},
   output: {schema: SafeSequenceOutputSchema},
-  prompt: `You are an expert in the Banker's Algorithm for deadlock avoidance.
+  prompt: `You are an expert in the Banker's Algorithm for financial deadlock avoidance. Your audience understands banking, not computer science. Use banking terminology.
 
-  Given the following resource allocation state, determine if a safe sequence exists. If it does, provide the safe sequence and explain how you determined it. If it does not, explain why not.
+  - A "process" is a "customer".
+  - A "resource" is a "capital type".
+  - "Allocation" is "current loans".
+  - "Maximum Need" is "credit lines".
+  - "Available" is "available bank capital".
+  - "Remaining Need" is "available credit".
 
-  Number of processes: {{{processes}}}
-  Number of resource types: {{{resources}}}
-  Maximum need:
+  Given the following capital allocation state, determine if a safe sequence exists. A safe sequence is an order in which customers can be serviced without the bank running out of capital. If a safe sequence exists, provide it and explain the step-by-step process. If not, explain why the system is in an unsafe state.
+
+  Number of customers: {{{processes}}}
+  Number of capital types: {{{resources}}}
+  Credit Lines (Maximum loans for each customer):
   {{#each maxNeed}}
-    {{this}}
+    C{{@index}}: {{this}}
   {{/each}}
-  Allocation:
+  Current Loans (Capital currently allocated to each customer):
   {{#each allocation}}
-    {{this}}
+    C{{@index}}: {{this}}
   {{/each}}
-  Available: {{available}}
+  Available Bank Capital: {{available}}
+
+  Analyze the state and determine if it's safe. Provide a clear, step-by-step explanation for a non-technical user.
 
   Ensure the output is valid JSON.
   `,

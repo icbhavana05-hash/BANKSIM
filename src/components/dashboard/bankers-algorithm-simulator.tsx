@@ -15,6 +15,7 @@ import { Loader2, CheckCircle, XCircle, BrainCircuit } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { Badge } from '@/components/ui/badge';
 
 const MatrixTable = ({
   title,
@@ -40,10 +41,10 @@ const MatrixTable = ({
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Process</TableHead>
+              <TableHead>Customer</TableHead>
               {Array.from({ length: cols }, (_, i) => (
                 <TableHead key={i} className="text-center">
-                  R{i}
+                  Capital {i}
                 </TableHead>
               ))}
             </TableRow>
@@ -51,7 +52,7 @@ const MatrixTable = ({
           <TableBody>
             {Array.from({ length: rows }, (_, pIndex) => (
               <TableRow key={pIndex}>
-                <TableCell className="font-medium">P{pIndex}</TableCell>
+                <TableCell className="font-medium">C{pIndex}</TableCell>
                 {Array.from({ length: cols }, (_, rIndex) => (
                   <TableCell key={rIndex}>
                     {isEditable && onMatrixChange ? (
@@ -160,8 +161,8 @@ export function BankersAlgorithmSimulator() {
     }
     
     return Array.from({ length: numResources }, (_, r) => ({
-      name: `Resource ${r}`,
-      Allocated: totalAllocation[r],
+      name: `Capital ${r}`,
+      Loaned: totalAllocation[r],
       Available: available[r] ?? 0,
     }));
   }, [numProcesses, numResources, allocation, available]);
@@ -170,36 +171,36 @@ export function BankersAlgorithmSimulator() {
     <div className="space-y-8">
       <Card>
         <CardHeader>
-          <CardTitle>System Configuration</CardTitle>
-          <CardDescription>Define the number of processes and resources in the system.</CardDescription>
+          <CardTitle>Bank's Capital Configuration</CardTitle>
+          <CardDescription>Define the number of customers and capital types in the system.</CardDescription>
         </CardHeader>
         <CardContent className="grid md:grid-cols-2 gap-6">
           <div className="space-y-2">
-            <Label htmlFor="numProcesses">Number of Processes</Label>
+            <Label htmlFor="numProcesses">Number of Customers</Label>
             <Input id="numProcesses" type="number" min="1" value={numProcesses} onChange={(e) => setNumProcesses(parseInt(e.target.value) || 1)} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="numResources">Number of Resources</Label>
+            <Label htmlFor="numResources">Number of Capital Types</Label>
             <Input id="numResources" type="number" min="1" value={numResources} onChange={(e) => setNumResources(parseInt(e.target.value) || 1)} />
           </div>
         </CardContent>
       </Card>
       
       <div className="grid lg:grid-cols-2 xl:grid-cols-3 gap-6">
-        <MatrixTable title="Allocation" rows={numProcesses} cols={numResources} matrix={allocation} onMatrixChange={(p, r, v) => handleMatrixChange(p, r, v, 'allocation')} />
-        <MatrixTable title="Maximum Need" rows={numProcesses} cols={numResources} matrix={maxNeed} onMatrixChange={(p, r, v) => handleMatrixChange(p, r, v, 'max')} />
-        <MatrixTable title="Remaining Need" rows={numProcesses} cols={numResources} matrix={need} isEditable={false} />
+        <MatrixTable title="Current Loans" rows={numProcesses} cols={numResources} matrix={allocation} onMatrixChange={(p, r, v) => handleMatrixChange(p, r, v, 'allocation')} />
+        <MatrixTable title="Credit Lines" rows={numProcesses} cols={numResources} matrix={maxNeed} onMatrixChange={(p, r, v) => handleMatrixChange(p, r, v, 'max')} />
+        <MatrixTable title="Available Credit" rows={numProcesses} cols={numResources} matrix={need} isEditable={false} />
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle>Available Resources</CardTitle>
-          <CardDescription>Specify the number of available instances for each resource type.</CardDescription>
+          <CardTitle>Available Bank Capital</CardTitle>
+          <CardDescription>Specify the number of available units for each capital type.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-4">
           {Array.from({ length: numResources }, (_, rIndex) => (
             <div key={rIndex} className="space-y-2">
-              <Label htmlFor={`available-r${rIndex}`}>Resource {rIndex}</Label>
+              <Label htmlFor={`available-r${rIndex}`}>Capital Type {rIndex}</Label>
               <Input id={`available-r${rIndex}`} type="number" min="0" className="w-24 text-center" value={available[rIndex] ?? 0} onChange={(e) => handleAvailableChange(rIndex, parseInt(e.target.value) || 0)} />
             </div>
           ))}
@@ -209,9 +210,9 @@ export function BankersAlgorithmSimulator() {
        <div className="text-center">
         <Button size="lg" onClick={handleSubmit} disabled={isPending}>
           {isPending ? (
-            <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Analyzing...</>
+            <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Analyzing System...</>
           ) : (
-            <><BrainCircuit className="mr-2 h-4 w-4" /> Determine Safe Sequence</>
+            <><BrainCircuit className="mr-2 h-4 w-4" /> Check System Safety</>
           )}
         </Button>
       </div>
@@ -219,7 +220,7 @@ export function BankersAlgorithmSimulator() {
       {isPending && (
           <div className="flex justify-center items-center flex-col gap-4 p-8">
             <Loader2 className="h-16 w-16 animate-spin text-primary"/>
-            <p className="text-muted-foreground">AI is determining the safe sequence...</p>
+            <p className="text-muted-foreground">AI is determining the system's safety...</p>
           </div>
       )}
 
@@ -238,7 +239,7 @@ export function BankersAlgorithmSimulator() {
                 {result.isSafe ? 'System is in a Safe State' : 'System is in an Unsafe State'}
               </CardTitle>
               <CardDescription>
-                The AI has analyzed the current resource allocation.
+                The AI has analyzed the current capital allocation.
               </CardDescription>
             </div>
           </CardHeader>
@@ -249,7 +250,7 @@ export function BankersAlgorithmSimulator() {
                     <div className="flex flex-wrap gap-2">
                     {result.safeSequence.map((p, index) => (
                         <div key={index} className="flex items-center">
-                            <Badge variant="secondary">P{p}</Badge>
+                            <Badge variant="secondary">C{p}</Badge>
                             {index < result.safeSequence.length - 1 && <span className="mx-2 text-muted-foreground">&rarr;</span>}
                         </div>
                     ))}
@@ -268,8 +269,8 @@ export function BankersAlgorithmSimulator() {
 
        <Card>
           <CardHeader>
-            <CardTitle>Resource Usage Visualization</CardTitle>
-            <CardDescription>A visual summary of allocated vs. available resources.</CardDescription>
+            <CardTitle>Capital Usage Visualization</CardTitle>
+            <CardDescription>A visual summary of loaned vs. available capital.</CardDescription>
           </CardHeader>
           <CardContent className="h-[300px] w-full">
             <ResponsiveContainer>
@@ -279,7 +280,7 @@ export function BankersAlgorithmSimulator() {
                 <YAxis />
                 <Tooltip contentStyle={{ backgroundColor: 'hsl(var(--background))', border: '1px solid hsl(var(--border))' }}/>
                 <Legend />
-                <Bar dataKey="Allocated" fill="hsl(var(--primary))" />
+                <Bar dataKey="Loaned" fill="hsl(var(--primary))" />
                 <Bar dataKey="Available" fill="hsl(var(--accent))" />
               </BarChart>
             </ResponsiveContainer>
