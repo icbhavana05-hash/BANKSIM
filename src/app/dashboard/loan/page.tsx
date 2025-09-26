@@ -71,7 +71,6 @@ export default function LoanPage() {
 
   async function onSubmit(values: z.infer<typeof formSchema>) {
     startTransition(async () => {
-      // Simulate the loan request as a new customer
       // For simplicity, we'll model the loan as a request for the first capital type (Capital 0).
       const loanRequestAmount = Math.ceil(values.amount / 1000); // Scale down for simulation
       
@@ -85,20 +84,31 @@ export default function LoanPage() {
         return;
       }
 
-      // Create a hypothetical future state for the bank
+      // Create a hypothetical future state to check for safety.
+      // This simulates the state *after* the loan is granted.
       const newCustomerIndex = currentBankState.processes;
-      const hypotheticalAllocation = [...currentBankState.allocation, Array(currentBankState.resources).fill(0)];
-      const hypotheticalMaxNeed = [...currentBankState.maxNeed, Array(currentBankState.resources).fill(0)];
       
-      // The new loan request is for the first capital type
-      hypotheticalMaxNeed[newCustomerIndex][0] = loanRequestAmount;
+      // 1. New customer's allocation (the loan they are getting now)
+      const newCustomerAllocation = Array(currentBankState.resources).fill(0);
+      newCustomerAllocation[0] = loanRequestAmount; // Loan is for the first capital type
+      const hypotheticalAllocation = [...currentBankState.allocation, newCustomerAllocation];
+
+      // 2. New customer's max need (their total credit line)
+      // For this simulation, we'll assume the requested loan is their max need.
+      const newCustomerMaxNeed = Array(currentBankState.resources).fill(0);
+      newCustomerMaxNeed[0] = loanRequestAmount;
+      const hypotheticalMaxNeed = [...currentBankState.maxNeed, newCustomerMaxNeed];
+
+      // 3. The bank's new available capital (after granting the loan)
+      const hypotheticalAvailable = [...currentBankState.available];
+      hypotheticalAvailable[0] -= loanRequestAmount;
       
       const result = await getSafeSequence({
         processes: currentBankState.processes + 1,
         resources: currentBankState.resources,
         allocation: hypotheticalAllocation,
         maxNeed: hypotheticalMaxNeed,
-        available: currentBankState.available,
+        available: hypotheticalAvailable,
       });
 
       if (result.isSafe) {
@@ -167,7 +177,7 @@ export default function LoanPage() {
                         type="number"
                         placeholder="e.g., 5000"
                         {...field}
-                        onChange={(e) => field.onChange(e.target.value === '' ? 0 : Number(e.target.value))}
+                        onChange={(e) => field.onChange(e.target.value === '' ? '' : Number(e.target.value))}
                         disabled={isPending}
                       />
                     </FormControl>
