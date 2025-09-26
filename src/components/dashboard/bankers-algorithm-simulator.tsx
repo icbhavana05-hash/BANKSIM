@@ -19,60 +19,81 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select"
-import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 
-const MatrixTable = ({
-  title,
-  rows,
-  cols,
-  matrix,
-  onMatrixChange,
-  isEditable = true,
+const CustomerDetailsTable = ({
+  numProcesses,
+  numResources,
+  allocation,
+  maxNeed,
+  need,
+  handleMatrixChange
 }: {
-  title: string;
-  rows: number;
-  cols: number;
-  matrix: number[][];
-  onMatrixChange?: (pIndex: number, rIndex: number, value: number) => void;
-  isEditable?: boolean;
+  numProcesses: number;
+  numResources: number;
+  allocation: number[][];
+  maxNeed: number[][];
+  need: number[][];
+  handleMatrixChange: (pIndex: number, rIndex: number, value: number, type: 'allocation' | 'max') => void;
 }) => (
   <Card>
     <CardHeader>
-      <CardTitle className="text-lg">{title}</CardTitle>
+      <CardTitle>Customer Loan Details</CardTitle>
+      <CardDescription>
+        Overview of each customer's financial state. You can edit their current loans and credit lines here.
+      </CardDescription>
     </CardHeader>
     <CardContent>
       <div className="overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead>Customer</TableHead>
-              {Array.from({ length: cols }, (_, i) => (
-                <TableHead key={i} className="text-center">
-                  Capital {i}
-                </TableHead>
+              <TableHead className="w-[100px]">Customer</TableHead>
+              {Array.from({ length: numResources }, (_, i) => (
+                <TableHead key={i} className="text-center">Capital {i}<br/>(Current Loan)</TableHead>
+              ))}
+               {Array.from({ length: numResources }, (_, i) => (
+                <TableHead key={i} className="text-center bg-muted/30">Capital {i}<br/>(Credit Line)</TableHead>
+              ))}
+              {Array.from({ length: numResources }, (_, i) => (
+                <TableHead key={i} className="text-center">Capital {i}<br/>(Available Credit)</TableHead>
               ))}
             </TableRow>
           </TableHeader>
           <TableBody>
-            {Array.from({ length: rows }, (_, pIndex) => (
+            {Array.from({ length: numProcesses }, (_, pIndex) => (
               <TableRow key={pIndex}>
                 <TableCell className="font-medium">C{pIndex}</TableCell>
-                {Array.from({ length: cols }, (_, rIndex) => (
-                  <TableCell key={rIndex}>
-                    {isEditable && onMatrixChange ? (
-                      <Input
-                        type="number"
-                        min="0"
-                        className="w-20 text-center"
-                        value={matrix[pIndex]?.[rIndex] ?? 0}
-                        onChange={(e) => onMatrixChange(pIndex, rIndex, parseInt(e.target.value) || 0)}
-                      />
-                    ) : (
-                      <div className="w-20 text-center py-2">{matrix[pIndex]?.[rIndex] ?? 0}</div>
-                    )}
+                {/* Allocation */}
+                {Array.from({ length: numResources }, (_, rIndex) => (
+                  <TableCell key={`alloc-${rIndex}`}>
+                    <Input
+                      type="number"
+                      min="0"
+                      className="w-20 text-center"
+                      value={allocation[pIndex]?.[rIndex] ?? 0}
+                      onChange={(e) => handleMatrixChange(pIndex, rIndex, parseInt(e.target.value) || 0, 'allocation')}
+                    />
+                  </TableCell>
+                ))}
+                {/* Max Need */}
+                {Array.from({ length: numResources }, (_, rIndex) => (
+                  <TableCell key={`max-${rIndex}`} className="bg-muted/30">
+                     <Input
+                      type="number"
+                      min="0"
+                      className="w-20 text-center"
+                      value={maxNeed[pIndex]?.[rIndex] ?? 0}
+                      onChange={(e) => handleMatrixChange(pIndex, rIndex, parseInt(e.target.value) || 0, 'max')}
+                    />
+                  </TableCell>
+                ))}
+                {/* Need (Available Credit) */}
+                {Array.from({ length: numResources }, (_, rIndex) => (
+                  <TableCell key={`need-${rIndex}`} className="text-center">
+                    <div className="w-20 py-2">{need[pIndex]?.[rIndex] ?? 0}</div>
                   </TableCell>
                 ))}
               </TableRow>
@@ -83,6 +104,7 @@ const MatrixTable = ({
     </CardContent>
   </Card>
 );
+
 
 export function BankersAlgorithmSimulator() {
   const [numProcesses, setNumProcesses] = useState(5);
@@ -279,12 +301,15 @@ export function BankersAlgorithmSimulator() {
           </div>
         </CardContent>
       </Card>
-      
-      <div className="grid lg:grid-cols-2 xl:grid-cols-3 gap-6">
-        <MatrixTable title="Current Loans" rows={numProcesses} cols={numResources} matrix={allocation} onMatrixChange={(p, r, v) => handleMatrixChange(p, r, v, 'allocation')} />
-        <MatrixTable title="Credit Lines" rows={numProcesses} cols={numResources} matrix={maxNeed} onMatrixChange={(p, r, v) => handleMatrixChange(p, r, v, 'max')} />
-        <MatrixTable title="Available Credit" rows={numProcesses} cols={numResources} matrix={need} isEditable={false} />
-      </div>
+
+      <CustomerDetailsTable
+        numProcesses={numProcesses}
+        numResources={numResources}
+        allocation={allocation}
+        maxNeed={maxNeed}
+        need={need}
+        handleMatrixChange={handleMatrixChange}
+      />
 
       <Card>
         <CardHeader>
@@ -368,7 +393,7 @@ export function BankersAlgorithmSimulator() {
           </div>
       )}
 
-      {result && (
+      {result && !result.explanation.includes('error') && (
         <Card className={cn(
           "transition-all duration-500",
           result.isSafe ? "border-accent" : "border-destructive"
@@ -401,12 +426,13 @@ export function BankersAlgorithmSimulator() {
                     </div>
                 </div>
             )}
-             <div className="space-y-2">
-                <h3 className="font-semibold">AI Explanation:</h3>
-                <Alert variant={result.isSafe ? 'default' : 'destructive'}>
-                    <AlertDescription className="whitespace-pre-wrap font-mono text-sm leading-relaxed">{result.explanation}</AlertDescription>
+             {!result.isSafe && (
+                <Alert variant='destructive'>
+                    <AlertDescription>
+                        No safe sequence could be found. Granting more loans is risky as it could lead to a deadlock where customers cannot be serviced.
+                    </AlertDescription>
                 </Alert>
-             </div>
+             )}
           </CardContent>
         </Card>
       )}
