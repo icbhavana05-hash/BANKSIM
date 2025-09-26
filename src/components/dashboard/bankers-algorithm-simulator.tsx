@@ -11,7 +11,14 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { Loader2, CheckCircle, XCircle, BrainCircuit } from 'lucide-react';
+import { Loader2, CheckCircle, XCircle, BrainCircuit, Lightbulb } from 'lucide-react';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select"
 import { Separator } from '@/components/ui/separator';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -88,6 +95,11 @@ export function BankersAlgorithmSimulator() {
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
 
+  const [requestProcess, setRequestProcess] = useState<number>(0);
+  const [requestVector, setRequestVector] = useState<number[]>([]);
+  const [isRequestPending, startRequestTransition] = useTransition();
+
+
   const defaultValues = {
     allocation: [[0,1,0], [2,0,0], [3,0,2], [2,1,1], [0,0,2]],
     maxNeed: [[7,5,3], [3,2,2], [9,0,2], [4,2,2], [5,3,3]],
@@ -103,6 +115,10 @@ export function BankersAlgorithmSimulator() {
     ));
     setAvailable(Array.from({ length: numResources }, (_, r) => defaultValues.available[r] ?? 0));
   }, [numProcesses, numResources]);
+  
+  useEffect(() => {
+    setRequestVector(Array(numResources).fill(0));
+  }, [numResources]);
 
   const need = useMemo(() => 
     Array.from({ length: numProcesses }, (_, p) => 
@@ -131,7 +147,15 @@ export function BankersAlgorithmSimulator() {
     });
   };
 
-  const handleSubmit = () => {
+  const handleRequestVectorChange = (rIndex: number, value: number) => {
+    setRequestVector(prev => {
+      const newVector = [...prev];
+      newVector[rIndex] = value;
+      return newVector;
+    })
+  }
+
+  const handleInitialCheck = () => {
     setResult(null);
     startTransition(async () => {
       const res = await getSafeSequence({
@@ -142,15 +166,85 @@ export function BankersAlgorithmSimulator() {
         available,
       });
       setResult(res);
-      if (!res.isSafe && res.explanation.includes('error')) {
+      if (res && !res.isSafe && res.explanation.includes('error')) {
         toast({
             variant: "destructive",
-            title: "Error",
+            title: "Error Analyzing System",
             description: res.explanation,
         });
       }
     });
   };
+
+  const handleRequestCheck = () => {
+    startRequestTransition(async () => {
+      // 1. Check if Request <= Need for the process
+      const customerNeed = need[requestProcess];
+      for(let i = 0; i < numResources; i++) {
+        if (requestVector[i] > (customerNeed[i] ?? 0)) {
+          toast({
+            variant: "destructive",
+            title: "Request Denied",
+            description: `Customer C${requestProcess} request exceeds their available credit for Capital Type ${i}.`,
+            duration: 5000,
+          });
+          return;
+        }
+      }
+
+      // 2. Check if Request <= Available
+      for(let i = 0; i < numResources; i++) {
+        if (requestVector[i] > (available[i] ?? 0)) {
+          toast({
+            variant: "destructive",
+            title: "Request Waitlisted",
+            description: `Not enough available capital for Capital Type ${i}. Customer C${requestProcess} must wait.`,
+            duration: 5000,
+          });
+          return;
+        }
+      }
+
+      // 3. If checks pass, create a hypothetical new state
+      const hypotheticalAvailable = available.map((val, i) => val - (requestVector[i] ?? 0));
+      const hypotheticalAllocation = allocation.map((row, pIndex) => {
+        if (pIndex === requestProcess) {
+          return row.map((val, rIndex) => val + (requestVector[rIndex] ?? 0));
+        }
+        return [...row];
+      });
+
+      // 4. Send the hypothetical state to the AI to check for safety
+      toast({
+        title: "Analyzing Request",
+        description: "AI is checking if granting this request is safe..."
+      });
+      const requestResult = await getSafeSequence({
+        processes: numProcesses,
+        resources: numResources,
+        allocation: hypotheticalAllocation,
+        maxNeed: maxNeed, // Max need doesn't change
+        available: hypotheticalAvailable,
+      });
+
+      if (requestResult.isSafe) {
+        toast({
+          variant: 'default',
+          className: 'bg-accent text-accent-foreground',
+          title: 'Request Approved!',
+          description: `Granting the request to C${requestProcess} leaves the system in a safe state.`,
+          duration: 6000,
+        });
+      } else {
+         toast({
+          variant: 'destructive',
+          title: 'Request Denied',
+          description: `Granting the request to C${requestProcess} would put the bank in an unsafe state (potential for deadlock).`,
+          duration: 6000,
+        });
+      }
+    });
+  }
 
   const chartData = useMemo(() => {
     const totalAllocation = Array(numResources).fill(0);
@@ -205,17 +299,67 @@ export function BankersAlgorithmSimulator() {
             </div>
           ))}
         </CardContent>
+        <CardFooter>
+          <Button size="lg" onClick={handleInitialCheck} disabled={isPending}>
+            {isPending ? (
+              <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Analyzing...</>
+            ) : (
+              <><BrainCircuit className="mr-2 h-4 w-4" /> Check Initial System Safety</>
+            )}
+          </Button>
+        </CardFooter>
       </Card>
 
-       <div className="text-center">
-        <Button size="lg" onClick={handleSubmit} disabled={isPending}>
-          {isPending ? (
-            <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Analyzing System...</>
-          ) : (
-            <><BrainCircuit className="mr-2 h-4 w-4" /> Check System Safety</>
-          )}
-        </Button>
-      </div>
+      <Card>
+        <CardHeader>
+            <CardTitle>Simulate Customer Request</CardTitle>
+            <CardDescription>Check if granting a new capital request for a customer is safe.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+            <div className="grid md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                    <Label>Requesting Customer</Label>
+                     <Select value={String(requestProcess)} onValueChange={(val) => setRequestProcess(Number(val))}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select a customer..." />
+                        </SelectTrigger>
+                        <SelectContent>
+                             {Array.from({ length: numProcesses }, (_, pIndex) => (
+                                <SelectItem key={pIndex} value={String(pIndex)}>Customer C{pIndex}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+            </div>
+            <div className="space-y-2">
+                 <Label>Capital Requested</Label>
+                <div className="flex flex-wrap gap-4 p-4 border rounded-lg">
+                     {Array.from({ length: numResources }, (_, rIndex) => (
+                        <div key={rIndex} className="space-y-2">
+                            <Label htmlFor={`request-r${rIndex}`}>Capital {rIndex}</Label>
+                            <Input 
+                                id={`request-r${rIndex}`} 
+                                type="number" 
+                                min="0" 
+                                className="w-24 text-center" 
+                                value={requestVector[rIndex] ?? 0} 
+                                onChange={(e) => handleRequestVectorChange(rIndex, parseInt(e.target.value) || 0)} />
+                        </div>
+                    ))}
+                </div>
+            </div>
+        </CardContent>
+        <CardFooter>
+             <Button onClick={handleRequestCheck} disabled={isRequestPending}>
+                {isRequestPending ? (
+                    <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Checking...</>
+                ) : (
+                    <><Lightbulb className="mr-2 h-4 w-4" /> Check Request Safety</>
+                )}
+            </Button>
+        </CardFooter>
+      </Card>
+
 
       {isPending && (
           <div className="flex justify-center items-center flex-col gap-4 p-8">
@@ -239,7 +383,7 @@ export function BankersAlgorithmSimulator() {
                 {result.isSafe ? 'System is in a Safe State' : 'System is in an Unsafe State'}
               </CardTitle>
               <CardDescription>
-                The AI has analyzed the current capital allocation.
+                The AI has analyzed the initial capital allocation state.
               </CardDescription>
             </div>
           </CardHeader>
