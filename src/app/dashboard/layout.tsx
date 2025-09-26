@@ -6,8 +6,6 @@ import Link from 'next/link';
 import {
   Banknote,
   Calculator,
-  HandCoins,
-  LayoutDashboard,
   LogOut,
   PanelLeft,
 } from 'lucide-react';
@@ -63,7 +61,6 @@ function MobileNav() {
             <span className="font-headline">BankSim</span>
           </Link>
           <NavLink href="/dashboard" icon={<Calculator className="h-5 w-5" />} label="Simulator" />
-          <NavLink href="/dashboard/loan" icon={<HandCoins className="h-5 w-5" />} label="Loan Application" />
         </nav>
       </SheetContent>
     </Sheet>
@@ -83,7 +80,6 @@ function SidebarNav({ onLogout }: { onLogout: () => void }) {
         <div className="flex-1">
           <nav className="grid items-start px-2 text-sm font-medium lg:px-4">
             <NavLink href="/dashboard" icon={<Calculator className="h-4 w-4" />} label="Simulator" />
-            <NavLink href="/dashboard/loan" icon={<HandCoins className="h-4 w-4" />} label="Loan Application" />
           </nav>
         </div>
         <div className="mt-auto p-4">
