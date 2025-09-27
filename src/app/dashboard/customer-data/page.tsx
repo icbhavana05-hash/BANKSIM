@@ -114,19 +114,32 @@ export default function CustomerDataPage() {
     setAvailable(newAvailable);
   }
 
-  const handleCustomerChange = (pIndex: number, rIndex: number, value: number, type: 'allocation' | 'max') => {
-    setCustomers(prev => {
-      const newCustomers = prev.map((c, i) => i === pIndex ? {...c, allocation: [...c.allocation], maxNeed: [...c.maxNeed]} : c);
-      const customerToUpdate = newCustomers[pIndex];
-      if (customerToUpdate) {
-          if (type === 'allocation') {
-              customerToUpdate.allocation[rIndex] = value;
-          } else {
-              customerToUpdate.maxNeed[rIndex] = value;
+ const handleCustomerChange = (
+    pIndex: number,
+    field: keyof Customer,
+    value: string | number,
+    rIndex?: number
+  ) => {
+    setCustomers((prev) =>
+      prev.map((customer, i) => {
+        if (i !== pIndex) {
+          return customer;
+        }
+        const updatedCustomer = { ...customer };
+        if (field === 'allocation' || field === 'maxNeed') {
+          const newArray = [...updatedCustomer[field]];
+          if (rIndex !== undefined) {
+            newArray[rIndex] = Number(value);
           }
-      }
-      return newCustomers;
-    });
+          updatedCustomer[field] = newArray;
+        } else if (field === 'balance') {
+          updatedCustomer[field] = Number(value);
+        } else if (field === 'name' || field === 'accountNumber' || field === 'branch') {
+          updatedCustomer[field] = String(value);
+        }
+        return updatedCustomer;
+      })
+    );
   };
 
   const handleAvailableChange = (rIndex: number, value: number) => {
@@ -255,10 +268,24 @@ export default function CustomerDataPage() {
               {customers.map((customer, pIndex) => (
                 <Card key={pIndex} className="flex flex-col">
                   <CardHeader>
-                    <CardTitle className="text-xl">C{customer.id} - {customer.name}</CardTitle>
-                    <CardDescription>
-                      <p>Acc: {customer.accountNumber} &bull; Branch: {customer.branch}</p>
-                      <p>Balance: ${customer.balance.toLocaleString()}</p>
+                    <CardTitle className="text-xl">C{customer.id} Details</CardTitle>
+                    <CardDescription className="space-y-2 pt-2">
+                      <div className="space-y-1">
+                        <Label htmlFor={`name-${pIndex}`}>Name</Label>
+                        <Input id={`name-${pIndex}`} value={customer.name} onChange={(e) => handleCustomerChange(pIndex, 'name', e.target.value)} />
+                      </div>
+                      <div className="space-y-1">
+                        <Label htmlFor={`account-${pIndex}`}>Account No.</Label>
+                        <Input id={`account-${pIndex}`} value={customer.accountNumber} onChange={(e) => handleCustomerChange(pIndex, 'accountNumber', e.target.value)} />
+                      </div>
+                       <div className="space-y-1">
+                        <Label htmlFor={`branch-${pIndex}`}>Branch</Label>
+                        <Input id={`branch-${pIndex}`} value={customer.branch} onChange={(e) => handleCustomerChange(pIndex, 'branch', e.target.value)} />
+                      </div>
+                       <div className="space-y-1">
+                        <Label htmlFor={`balance-${pIndex}`}>Balance ($)</Label>
+                        <Input id={`balance-${pIndex}`} type="number" value={customer.balance} onChange={(e) => handleCustomerChange(pIndex, 'balance', e.target.value)} />
+                      </div>
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="flex-grow space-y-4">
@@ -269,7 +296,7 @@ export default function CustomerDataPage() {
                       <div className="font-medium text-muted-foreground text-center">Current Loan</div>
                       <div className="font-medium text-muted-foreground text-center">Credit Line</div>
                       {Array.from({ length: config.numResources }, (_, rIndex) => (
-                          <>
+                          <React.Fragment key={rIndex}>
                             <div className="flex items-center">{capitalTypeNames[rIndex] || `Capital ${rIndex}`}</div>
                             <div>
                               <Input
@@ -277,7 +304,7 @@ export default function CustomerDataPage() {
                                 min="0"
                                 className="w-20 h-8 text-center"
                                 value={customer.allocation?.[rIndex] ?? 0}
-                                onChange={(e) => handleCustomerChange(pIndex, rIndex, parseInt(e.target.value) || 0, 'allocation')}
+                                onChange={(e) => handleCustomerChange(pIndex, 'allocation', parseInt(e.target.value) || 0, rIndex)}
                               />
                             </div>
                             <div>
@@ -286,10 +313,10 @@ export default function CustomerDataPage() {
                                 min="0"
                                 className="w-20 h-8 text-center"
                                 value={customer.maxNeed?.[rIndex] ?? 0}
-                                onChange={(e) => handleCustomerChange(pIndex, rIndex, parseInt(e.target.value) || 0, 'max')}
+                                onChange={(e) => handleCustomerChange(pIndex, 'maxNeed', parseInt(e.target.value) || 0, rIndex)}
                               />
                             </div>
-                          </>
+                          </React.Fragment>
                       ))}
                     </div>
                      <Separator />
@@ -299,13 +326,13 @@ export default function CustomerDataPage() {
                         <div className="font-medium text-muted-foreground text-center">Amount</div>
                         <div/>
                         {Array.from({ length: config.numResources }, (_, rIndex) => (
-                            <>
+                            <React.Fragment key={rIndex}>
                                 <div className="flex items-center">{capitalTypeNames[rIndex] || `Capital ${rIndex}`}</div>
                                 <div className="flex items-center justify-center font-mono">
                                     {need[pIndex]?.[rIndex] ?? 0}
                                 </div>
                                 <div/>
-                            </>
+                            </React.Fragment>
                         ))}
                     </div>
                   </CardContent>
