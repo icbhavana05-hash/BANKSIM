@@ -8,6 +8,7 @@ import {
   Calculator,
   LogOut,
   PanelLeft,
+  Users,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -61,6 +62,7 @@ function MobileNav() {
             <span className="font-headline">BankSim</span>
           </Link>
           <NavLink href="/dashboard" icon={<Calculator className="h-5 w-5" />} label="Simulator" />
+          <NavLink href="/dashboard/customer-data" icon={<Users className="h-5 w-5" />} label="Customer Data" />
         </nav>
       </SheetContent>
     </Sheet>
@@ -80,6 +82,7 @@ function SidebarNav({ onLogout }: { onLogout: () => void }) {
         <div className="flex-1">
           <nav className="grid items-start px-2 text-sm font-medium lg:px-4">
             <NavLink href="/dashboard" icon={<Calculator className="h-4 w-4" />} label="Simulator" />
+            <NavLink href="/dashboard/customer-data" icon={<Users className="h-4 w-4" />} label="Customer Data" />
           </nav>
         </div>
         <div className="mt-auto p-4">
