@@ -25,20 +25,27 @@ import { Badge } from '@/components/ui/badge';
 
 const capitalTypeNames = ['Cash', 'Bonds', 'Fixed Deposits', 'Gold Reserves', 'Foreign Exchange'];
 
+interface Customer {
+  id: number;
+  name: string;
+  accountNumber: string;
+  branch: string;
+  balance: number;
+  allocation: number[];
+  maxNeed: number[];
+}
+
+
 const CustomerDetailsTable = ({
-  numProcesses,
+  customers,
   numResources,
-  allocation,
-  maxNeed,
   need,
-  handleMatrixChange
+  handleCustomerChange
 }: {
-  numProcesses: number;
+  customers: Customer[];
   numResources: number;
-  allocation: number[][];
-  maxNeed: number[][];
   need: number[][];
-  handleMatrixChange: (pIndex: number, rIndex: number, value: number, type: 'allocation' | 'max') => void;
+  handleCustomerChange: (pIndex: number, rIndex: number, value: number, type: 'allocation' | 'max') => void;
 }) => (
   <Card>
     <CardHeader>
@@ -53,6 +60,9 @@ const CustomerDetailsTable = ({
           <TableHeader>
             <TableRow>
               <TableHead className="w-[100px]">Customer</TableHead>
+              <TableHead>Account No.</TableHead>
+              <TableHead>Branch</TableHead>
+              <TableHead>Balance ($)</TableHead>
               {Array.from({ length: numResources }, (_, i) => (
                 <TableHead key={i} className="text-center">{capitalTypeNames[i] || `Capital ${i}`}<br/>(Current Loan)</TableHead>
               ))}
@@ -65,9 +75,13 @@ const CustomerDetailsTable = ({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {Array.from({ length: numProcesses }, (_, pIndex) => (
+            {customers.map((customer, pIndex) => (
               <TableRow key={pIndex}>
-                <TableCell className="font-medium">C{pIndex}</TableCell>
+                <TableCell className="font-medium">C{customer.id} - {customer.name}</TableCell>
+                <TableCell>{customer.accountNumber}</TableCell>
+                <TableCell>{customer.branch}</TableCell>
+                <TableCell>{customer.balance.toLocaleString()}</TableCell>
+
                 {/* Allocation */}
                 {Array.from({ length: numResources }, (_, rIndex) => (
                   <TableCell key={`alloc-${rIndex}`}>
@@ -75,8 +89,8 @@ const CustomerDetailsTable = ({
                       type="number"
                       min="0"
                       className="w-20 text-center"
-                      value={allocation[pIndex]?.[rIndex] ?? 0}
-                      onChange={(e) => handleMatrixChange(pIndex, rIndex, parseInt(e.target.value) || 0, 'allocation')}
+                      value={customer.allocation?.[rIndex] ?? 0}
+                      onChange={(e) => handleCustomerChange(pIndex, rIndex, parseInt(e.target.value) || 0, 'allocation')}
                     />
                   </TableCell>
                 ))}
@@ -87,8 +101,8 @@ const CustomerDetailsTable = ({
                       type="number"
                       min="0"
                       className="w-20 text-center"
-                      value={maxNeed[pIndex]?.[rIndex] ?? 0}
-                      onChange={(e) => handleMatrixChange(pIndex, rIndex, parseInt(e.target.value) || 0, 'max')}
+                      value={customer.maxNeed?.[rIndex] ?? 0}
+                      onChange={(e) => handleCustomerChange(pIndex, rIndex, parseInt(e.target.value) || 0, 'max')}
                     />
                   </TableCell>
                 ))}
@@ -111,8 +125,7 @@ const CustomerDetailsTable = ({
 export function BankersAlgorithmSimulator() {
   const [numProcesses, setNumProcesses] = useState(5);
   const [numResources, setNumResources] = useState(3);
-  const [allocation, setAllocation] = useState<number[][]>([]);
-  const [maxNeed, setMaxNeed] = useState<number[][]>([]);
+  const [customers, setCustomers] = useState<Customer[]>([]);
   const [available, setAvailable] = useState<number[]>([]);
   
   const [result, setResult] = useState<SafeSequenceOutput | null>(null);
@@ -123,26 +136,80 @@ export function BankersAlgorithmSimulator() {
   const [requestVector, setRequestVector] = useState<number[]>([]);
   const [isRequestPending, startRequestTransition] = useTransition();
 
+  const defaultCustomers: Customer[] = useMemo(() => [
+    {id: 0, name: 'Alice', accountNumber: '...7890', branch: 'Main St', balance: 50000, allocation: [0,1,0], maxNeed: [7,5,3]},
+    {id: 1, name: 'Bob', accountNumber: '...1234', branch: 'West End', balance: 25000, allocation: [2,0,0], maxNeed: [3,2,2]},
+    {id: 2, name: 'Charlie', accountNumber: '...5678', branch: 'Main St', balance: 120000, allocation: [3,0,2], maxNeed: [9,0,2]},
+    {id: 3, name: 'Diana', accountNumber: '...2468', branch: 'Northside', balance: 75000, allocation: [2,1,1], maxNeed: [4,2,2]},
+    {id: 4, name: 'Ethan', accountNumber: '...1357', branch: 'West End', balance: 15000, allocation: [0,0,2], maxNeed: [5,3,3]},
+  ], []);
 
-  const defaultValues = {
-    allocation: [[0,1,0], [2,0,0], [3,0,2], [2,1,1], [0,0,2]],
-    maxNeed: [[7,5,3], [3,2,2], [9,0,2], [4,2,2], [5,3,3]],
-    available: [3,3,2],
-  };
+  // Load from session storage on mount
+  useEffect(() => {
+    try {
+      const storedCustomers = sessionStorage.getItem('bankCustomers');
+      const storedAvailable = sessionStorage.getItem('bankAvailable');
+      const storedNumResources = sessionStorage.getItem('bankNumResources');
+      const storedNumProcesses = sessionStorage.getItem('bankNumProcesses');
+      
+      if (storedCustomers) {
+        setCustomers(JSON.parse(storedCustomers));
+      } else {
+        setCustomers(defaultCustomers.slice(0, numProcesses).map(c => ({...c, allocation: c.allocation.slice(0, numResources), maxNeed: c.maxNeed.slice(0, numResources)})));
+      }
+      if (storedAvailable) {
+        setAvailable(JSON.parse(storedAvailable));
+      } else {
+        setAvailable([3,3,2].slice(0, numResources));
+      }
+      if (storedNumResources) {
+        setNumResources(JSON.parse(storedNumResources));
+      }
+      if (storedNumProcesses) {
+        setNumProcesses(JSON.parse(storedNumProcesses));
+      }
+    } catch (e) {
+      console.error("Could not load from session storage", e);
+      setCustomers(defaultCustomers.slice(0, numProcesses).map(c => ({...c, allocation: c.allocation.slice(0, numResources), maxNeed: c.maxNeed.slice(0, numResources)})));
+      setAvailable([3,3,2].slice(0, numResources));
+    }
+  }, []);
+
+  // Save to session storage on change
+  useEffect(() => {
+    try {
+      sessionStorage.setItem('bankCustomers', JSON.stringify(customers));
+      sessionStorage.setItem('bankAvailable', JSON.stringify(available));
+      sessionStorage.setItem('bankNumResources', JSON.stringify(numResources));
+      sessionStorage.setItem('bankNumProcesses', JSON.stringify(numProcesses));
+    } catch (e) {
+      console.error("Could not save to session storage", e);
+    }
+  }, [customers, available, numResources, numProcesses]);
+
 
   useEffect(() => {
-    setAllocation(Array.from({ length: numProcesses }, (_, p) => 
-      Array.from({ length: numResources }, (_, r) => defaultValues.allocation[p]?.[r] ?? 0)
-    ));
-    setMaxNeed(Array.from({ length: numProcesses }, (_, p) => 
-      Array.from({ length: numResources }, (_, r) => defaultValues.maxNeed[p]?.[r] ?? 0)
-    ));
-    setAvailable(Array.from({ length: numResources }, (_, r) => defaultValues.available[r] ?? 0));
+    const newCustomers = Array.from({ length: numProcesses }, (_, p) => {
+      const existing = customers[p] || defaultCustomers[p] || { id: p, name: `Customer ${p}`, accountNumber: 'N/A', branch: 'N/A', balance: 0, allocation: [], maxNeed: [] };
+      return {
+        ...existing,
+        allocation: Array.from({length: numResources}, (_, r) => existing.allocation[r] || 0),
+        maxNeed: Array.from({length: numResources}, (_, r) => existing.maxNeed[r] || 0),
+      }
+    });
+    setCustomers(newCustomers);
+
+    const newAvailable = Array.from({ length: numResources }, (_, r) => available[r] || 0);
+    setAvailable(newAvailable);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [numProcesses, numResources]);
   
   useEffect(() => {
     setRequestVector(Array(numResources).fill(0));
   }, [numResources]);
+
+  const allocation = useMemo(() => customers.map(c => c.allocation), [customers]);
+  const maxNeed = useMemo(() => customers.map(c => c.maxNeed), [customers]);
 
   const need = useMemo(() => 
     Array.from({ length: numProcesses }, (_, p) => 
@@ -152,14 +219,20 @@ export function BankersAlgorithmSimulator() {
     ), [numProcesses, numResources, maxNeed, allocation]
   );
   
-  const handleMatrixChange = (pIndex: number, rIndex: number, value: number, type: 'allocation' | 'max') => {
-    const setter = type === 'allocation' ? setAllocation : setMaxNeed;
-    setter(prev => {
-      const newMatrix = prev.map(row => [...row]);
-      if (newMatrix[pIndex]) {
-        newMatrix[pIndex][rIndex] = value;
+  const handleCustomerChange = (pIndex: number, rIndex: number, value: number, type: 'allocation' | 'max') => {
+    setCustomers(prev => {
+      const newCustomers = prev.map(c => ({...c, allocation: [...c.allocation], maxNeed: [...c.maxNeed]}));
+      if (newCustomers[pIndex]) {
+        const customerToUpdate = newCustomers[pIndex];
+        if (customerToUpdate) {
+            if (type === 'allocation') {
+                customerToUpdate.allocation[rIndex] = value;
+            } else {
+                customerToUpdate.maxNeed[rIndex] = value;
+            }
+        }
       }
-      return newMatrix;
+      return newCustomers;
     });
   };
 
@@ -305,12 +378,10 @@ export function BankersAlgorithmSimulator() {
       </Card>
 
       <CustomerDetailsTable
-        numProcesses={numProcesses}
+        customers={customers}
         numResources={numResources}
-        allocation={allocation}
-        maxNeed={maxNeed}
         need={need}
-        handleMatrixChange={handleMatrixChange}
+        handleCustomerChange={handleCustomerChange}
       />
 
       <Card>
@@ -461,5 +532,3 @@ export function BankersAlgorithmSimulator() {
     </div>
   );
 }
-
-    
