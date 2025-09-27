@@ -24,14 +24,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { Loader2 } from 'lucide-react';
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table';
+import { Separator } from '@/components/ui/separator';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
 
@@ -92,6 +85,9 @@ export default function CustomerDataPage() {
         const parsedConfig = JSON.parse(storedConfig);
         setConfig(parsedConfig);
         configForm.reset(parsedConfig);
+      } else {
+        // If no config, initialize with default
+        onConfigSubmit(configForm.getValues());
       }
       if (storedCustomers) {
         setCustomers(JSON.parse(storedCustomers));
@@ -102,7 +98,7 @@ export default function CustomerDataPage() {
     } catch(e) {
       console.error("Failed to load from session storage", e);
     }
-  }, [configForm]);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function onConfigSubmit(values: z.infer<typeof configFormSchema>) {
     setConfig(values);
@@ -120,7 +116,7 @@ export default function CustomerDataPage() {
 
   const handleCustomerChange = (pIndex: number, rIndex: number, value: number, type: 'allocation' | 'max') => {
     setCustomers(prev => {
-      const newCustomers = prev.map(c => ({...c, allocation: [...c.allocation], maxNeed: [...c.maxNeed]}));
+      const newCustomers = prev.map((c, i) => i === pIndex ? {...c, allocation: [...c.allocation], maxNeed: [...c.maxNeed]} : c);
       const customerToUpdate = newCustomers[pIndex];
       if (customerToUpdate) {
           if (type === 'allocation') {
@@ -161,11 +157,11 @@ export default function CustomerDataPage() {
   
   const need = useMemo(() => {
     if (!config) return [];
-    return Array.from({ length: config.numProcesses }, (_, p) => 
+    return customers.map((customer, p) => 
       Array.from({ length: config.numResources }, (_, r) => 
-        Math.max(0, (customers[p]?.maxNeed[r] ?? 0) - (customers[p]?.allocation[r] ?? 0))
+        Math.max(0, (customer.maxNeed[r] ?? 0) - (customer.allocation[r] ?? 0))
       )
-    )
+    );
   }, [config, customers]);
 
   return (
@@ -235,79 +231,6 @@ export default function CustomerDataPage() {
         <>
           <Card>
             <CardHeader>
-              <CardTitle>Customer Details</CardTitle>
-              <CardDescription>
-                Overview of each customer's financial state. You can edit their current loans and credit lines here.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="overflow-x-auto">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-[100px]">Customer</TableHead>
-                      <TableHead>Account No.</TableHead>
-                      <TableHead>Branch</TableHead>
-                      <TableHead>Balance ($)</TableHead>
-                      {Array.from({ length: config.numResources }, (_, i) => (
-                        <TableHead key={i} className="text-center">{capitalTypeNames[i] || `Capital ${i}`}<br/>(Current Loan)</TableHead>
-                      ))}
-                      {Array.from({ length: config.numResources }, (_, i) => (
-                        <TableHead key={i} className="text-center bg-muted/30">{capitalTypeNames[i] || `Capital ${i}`}<br/>(Credit Line)</TableHead>
-                      ))}
-                      {Array.from({ length: config.numResources }, (_, i) => (
-                        <TableHead key={i} className="text-center">{capitalTypeNames[i] || `Capital ${i}`}<br/>(Available Credit)</TableHead>
-                      ))}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {customers.map((customer, pIndex) => (
-                      <TableRow key={pIndex}>
-                        <TableCell className="font-medium">C{customer.id} - {customer.name}</TableCell>
-                        <TableCell>{customer.accountNumber}</TableCell>
-                        <TableCell>{customer.branch}</TableCell>
-                        <TableCell>{customer.balance.toLocaleString()}</TableCell>
-
-                        {/* Allocation */}
-                        {Array.from({ length: config.numResources }, (_, rIndex) => (
-                          <TableCell key={`alloc-${rIndex}`}>
-                            <Input
-                              type="number"
-                              min="0"
-                              className="w-20 text-center"
-                              value={customer.allocation?.[rIndex] ?? 0}
-                              onChange={(e) => handleCustomerChange(pIndex, rIndex, parseInt(e.target.value) || 0, 'allocation')}
-                            />
-                          </TableCell>
-                        ))}
-                        {/* Max Need */}
-                        {Array.from({ length: config.numResources }, (_, rIndex) => (
-                          <TableCell key={`max-${rIndex}`} className="bg-muted/30">
-                            <Input
-                              type="number"
-                              min="0"
-                              className="w-20 text-center"
-                              value={customer.maxNeed?.[rIndex] ?? 0}
-                              onChange={(e) => handleCustomerChange(pIndex, rIndex, parseInt(e.target.value) || 0, 'max')}
-                            />
-                          </TableCell>
-                        ))}
-                        {/* Need (Available Credit) */}
-                        {Array.from({ length: config.numResources }, (_, rIndex) => (
-                          <TableCell key={`need-${rIndex}`} className="text-center">
-                            <div className="w-20 py-2">{need[pIndex]?.[rIndex] ?? 0}</div>
-                          </TableCell>
-                        ))}
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </CardContent>
-          </Card>
-
-           <Card>
-            <CardHeader>
               <CardTitle>Available Bank Capital</CardTitle>
               <CardDescription>Specify the number of available units for each capital type.</CardDescription>
             </CardHeader>
@@ -321,7 +244,78 @@ export default function CustomerDataPage() {
             </CardContent>
           </Card>
 
-          <div className="flex justify-end">
+          <div className="space-y-4">
+            <CardHeader className="p-0">
+                <CardTitle>Customer Details</CardTitle>
+                <CardDescription>
+                    Overview of each customer's financial state. You can edit their current loans and credit lines here.
+                </CardDescription>
+            </CardHeader>
+            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+              {customers.map((customer, pIndex) => (
+                <Card key={pIndex} className="flex flex-col">
+                  <CardHeader>
+                    <CardTitle className="text-xl">C{customer.id} - {customer.name}</CardTitle>
+                    <CardDescription>
+                      <p>Acc: {customer.accountNumber} &bull; Branch: {customer.branch}</p>
+                      <p>Balance: ${customer.balance.toLocaleString()}</p>
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent className="flex-grow space-y-4">
+                    <Separator />
+                    <div className="grid grid-cols-3 gap-x-4 gap-y-2 text-sm">
+                      <h4 className="font-semibold col-span-3 text-base">Loan Details</h4>
+                      <div className="font-medium text-muted-foreground">Capital Type</div>
+                      <div className="font-medium text-muted-foreground text-center">Current Loan</div>
+                      <div className="font-medium text-muted-foreground text-center">Credit Line</div>
+                      {Array.from({ length: config.numResources }, (_, rIndex) => (
+                          <>
+                            <div className="flex items-center">{capitalTypeNames[rIndex] || `Capital ${rIndex}`}</div>
+                            <div>
+                              <Input
+                                type="number"
+                                min="0"
+                                className="w-20 h-8 text-center"
+                                value={customer.allocation?.[rIndex] ?? 0}
+                                onChange={(e) => handleCustomerChange(pIndex, rIndex, parseInt(e.target.value) || 0, 'allocation')}
+                              />
+                            </div>
+                            <div>
+                              <Input
+                                type="number"
+                                min="0"
+                                className="w-20 h-8 text-center"
+                                value={customer.maxNeed?.[rIndex] ?? 0}
+                                onChange={(e) => handleCustomerChange(pIndex, rIndex, parseInt(e.target.value) || 0, 'max')}
+                              />
+                            </div>
+                          </>
+                      ))}
+                    </div>
+                     <Separator />
+                     <div className="grid grid-cols-3 gap-x-4 gap-y-2 text-sm">
+                        <h4 className="font-semibold col-span-3 text-base">Available Credit</h4>
+                        <div className="font-medium text-muted-foreground">Capital Type</div>
+                        <div className="font-medium text-muted-foreground text-center">Amount</div>
+                        <div/>
+                        {Array.from({ length: config.numResources }, (_, rIndex) => (
+                            <>
+                                <div className="flex items-center">{capitalTypeNames[rIndex] || `Capital ${rIndex}`}</div>
+                                <div className="flex items-center justify-center font-mono">
+                                    {need[pIndex]?.[rIndex] ?? 0}
+                                </div>
+                                <div/>
+                            </>
+                        ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+          
+
+          <div className="flex justify-end mt-6">
             <Button size="lg" onClick={handleSaveToSession}>
                 Save Data
             </Button>
