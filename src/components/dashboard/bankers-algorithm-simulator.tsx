@@ -23,6 +23,8 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { Badge } from '@/components/ui/badge';
 
+const capitalTypeNames = ['Cash', 'Bonds', 'Fixed Deposits', 'Gold Reserves', 'Foreign Exchange'];
+
 const CustomerDetailsTable = ({
   numProcesses,
   numResources,
@@ -52,13 +54,13 @@ const CustomerDetailsTable = ({
             <TableRow>
               <TableHead className="w-[100px]">Customer</TableHead>
               {Array.from({ length: numResources }, (_, i) => (
-                <TableHead key={i} className="text-center">Capital {i}<br/>(Current Loan)</TableHead>
+                <TableHead key={i} className="text-center">{capitalTypeNames[i] || `Capital ${i}`}<br/>(Current Loan)</TableHead>
               ))}
                {Array.from({ length: numResources }, (_, i) => (
-                <TableHead key={i} className="text-center bg-muted/30">Capital {i}<br/>(Credit Line)</TableHead>
+                <TableHead key={i} className="text-center bg-muted/30">{capitalTypeNames[i] || `Capital ${i}`}<br/>(Credit Line)</TableHead>
               ))}
               {Array.from({ length: numResources }, (_, i) => (
-                <TableHead key={i} className="text-center">Capital {i}<br/>(Available Credit)</TableHead>
+                <TableHead key={i} className="text-center">{capitalTypeNames[i] || `Capital ${i}`}<br/>(Available Credit)</TableHead>
               ))}
             </TableRow>
           </TableHeader>
@@ -207,7 +209,7 @@ export function BankersAlgorithmSimulator() {
           toast({
             variant: "destructive",
             title: "Request Denied",
-            description: `Customer C${requestProcess} request exceeds their available credit for Capital Type ${i}.`,
+            description: `Customer C${requestProcess} request exceeds their available credit for ${capitalTypeNames[i] || `Capital Type ${i}`}.`,
             duration: 5000,
           });
           return;
@@ -220,7 +222,7 @@ export function BankersAlgorithmSimulator() {
           toast({
             variant: "destructive",
             title: "Request Waitlisted",
-            description: `Not enough available capital for Capital Type ${i}. Customer C${requestProcess} must wait.`,
+            description: `Not enough available capital for ${capitalTypeNames[i] || `Capital Type ${i}`}. Customer C${requestProcess} must wait.`,
             duration: 5000,
           });
           return;
@@ -277,7 +279,7 @@ export function BankersAlgorithmSimulator() {
     }
     
     return Array.from({ length: numResources }, (_, r) => ({
-      name: `Capital ${r}`,
+      name: capitalTypeNames[r] || `Capital ${r}`,
       Loaned: totalAllocation[r],
       Available: available[r] ?? 0,
     }));
@@ -297,7 +299,7 @@ export function BankersAlgorithmSimulator() {
           </div>
           <div className="space-y-2">
             <Label htmlFor="numResources">Number of Capital Types</Label>
-            <Input id="numResources" type="number" min="1" value={numResources} onChange={(e) => setNumResources(parseInt(e.target.value) || 1)} />
+            <Input id="numResources" type="number" min="1" max={capitalTypeNames.length} value={numResources} onChange={(e) => setNumResources(parseInt(e.target.value) || 1)} />
           </div>
         </CardContent>
       </Card>
@@ -319,7 +321,7 @@ export function BankersAlgorithmSimulator() {
         <CardContent className="flex flex-wrap gap-4">
           {Array.from({ length: numResources }, (_, rIndex) => (
             <div key={rIndex} className="space-y-2">
-              <Label htmlFor={`available-r${rIndex}`}>Capital Type {rIndex}</Label>
+              <Label htmlFor={`available-r${rIndex}`}>{capitalTypeNames[rIndex] || `Capital Type ${rIndex}`}</Label>
               <Input id={`available-r${rIndex}`} type="number" min="0" className="w-24 text-center" value={available[rIndex] ?? 0} onChange={(e) => handleAvailableChange(rIndex, parseInt(e.target.value) || 0)} />
             </div>
           ))}
@@ -361,7 +363,7 @@ export function BankersAlgorithmSimulator() {
                 <div className="flex flex-wrap gap-4 p-4 border rounded-lg">
                      {Array.from({ length: numResources }, (_, rIndex) => (
                         <div key={rIndex} className="space-y-2">
-                            <Label htmlFor={`request-r${rIndex}`}>Capital {rIndex}</Label>
+                            <Label htmlFor={`request-r${rIndex}`}>{capitalTypeNames[rIndex] || `Capital ${rIndex}`}</Label>
                             <Input 
                                 id={`request-r${rIndex}`} 
                                 type="number" 
@@ -459,3 +461,5 @@ export function BankersAlgorithmSimulator() {
     </div>
   );
 }
+
+    
