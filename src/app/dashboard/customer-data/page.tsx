@@ -30,7 +30,7 @@ import { useToast } from '@/hooks/use-toast';
 
 const configFormSchema = z.object({
   numProcesses: z.coerce.number().min(1).max(10),
-  numResources: z.coerce.number().min(1).max(5),
+  numResources: z.coerce.number().min(1).max(10),
 });
 
 const capitalTypeNames = ['Cash', 'Bonds', 'Fixed Deposits', 'Gold Reserves', 'Foreign Exchange'];
@@ -46,19 +46,19 @@ interface Customer {
 }
 
 const defaultCustomers: Customer[] = [
-    {id: 0, name: 'Alice', accountNumber: '...7890', branch: 'Main St', balance: 50000, allocation: [0,1,0,0,0], maxNeed: [7,5,3,0,0]},
-    {id: 1, name: 'Bob', accountNumber: '...1234', branch: 'West End', balance: 25000, allocation: [2,0,0,0,0], maxNeed: [3,2,2,0,0]},
-    {id: 2, name: 'Charlie', accountNumber: '...5678', branch: 'Main St', balance: 120000, allocation: [3,0,2,0,0], maxNeed: [9,0,2,0,0]},
-    {id: 3, name: 'Diana', accountNumber: '...2468', branch: 'Northside', balance: 75000, allocation: [2,1,1,0,0], maxNeed: [4,2,2,0,0]},
-    {id: 4, name: 'Ethan', accountNumber: '...1357', branch: 'West End', balance: 15000, allocation: [0,0,2,0,0], maxNeed: [5,3,3,0,0]},
-    {id: 5, name: 'Fiona', accountNumber: '...8642', branch: 'Main St', balance: 250000, allocation: [1,2,1,0,0], maxNeed: [6,4,3,0,0]},
-    {id: 6, name: 'George', accountNumber: '...9753', branch: 'Southside', balance: 30000, allocation: [4,0,1,0,0], maxNeed: [8,1,2,0,0]},
-    {id: 7, name: 'Hannah', accountNumber: '...1122', branch: 'West End', balance: 95000, allocation: [2,2,0,0,0], maxNeed: [5,3,1,0,0]},
-    {id: 8, name: 'Ian', accountNumber: '...3344', branch: 'Northside', balance: 8000, allocation: [1,0,1,0,0], maxNeed: [3,1,2,0,0]},
-    {id: 9, name: 'Julia', accountNumber: '...5566', branch: 'Main St', balance: 42000, allocation: [3,1,0,0,0], maxNeed: [7,2,1,0,0]},
+    {id: 0, name: 'Alice', accountNumber: '...7890', branch: 'Main St', balance: 50000, allocation: [0,1,0,0,0,1,0,2,0,1], maxNeed: [7,5,3,0,0,2,2,8,1,2]},
+    {id: 1, name: 'Bob', accountNumber: '...1234', branch: 'West End', balance: 25000, allocation: [2,0,0,0,0,3,1,0,2,0], maxNeed: [3,2,2,0,0,4,2,1,3,1]},
+    {id: 2, name: 'Charlie', accountNumber: '...5678', branch: 'Main St', balance: 120000, allocation: [3,0,2,0,0,1,0,1,0,3], maxNeed: [9,0,2,0,0,2,1,2,1,4]},
+    {id: 3, name: 'Diana', accountNumber: '...2468', branch: 'Northside', balance: 75000, allocation: [2,1,1,0,0,0,2,0,1,1], maxNeed: [4,2,2,0,0,1,3,1,2,2]},
+    {id: 4, name: 'Ethan', accountNumber: '...1357', branch: 'West End', balance: 15000, allocation: [0,0,2,0,0,2,0,0,3,0], maxNeed: [5,3,3,0,0,3,1,1,4,1]},
+    {id: 5, name: 'Fiona', accountNumber: '...8642', branch: 'Main St', balance: 250000, allocation: [1,2,1,0,0,1,1,1,1,1], maxNeed: [6,4,3,0,0,2,2,2,2,2]},
+    {id: 6, name: 'George', accountNumber: '...9753', branch: 'Southside', balance: 30000, allocation: [4,0,1,0,0,3,0,1,0,1], maxNeed: [8,1,2,0,0,4,1,2,1,2]},
+    {id: 7, name: 'Hannah', accountNumber: '...1122', branch: 'West End', balance: 95000, allocation: [2,2,0,0,0,1,2,0,2,0], maxNeed: [5,3,1,0,0,2,3,1,3,1]},
+    {id: 8, name: 'Ian', accountNumber: '...3344', branch: 'Northside', balance: 8000, allocation: [1,0,1,0,0,0,1,1,0,1], maxNeed: [3,1,2,0,0,1,2,2,1,2]},
+    {id: 9, name: 'Julia', accountNumber: '...5566', branch: 'Main St', balance: 42000, allocation: [3,1,0,0,0,2,0,1,1,0], maxNeed: [7,2,1,0,0,3,1,2,2,1]},
   ];
 
-const initialAvailable = [3,3,2,1,1];
+const initialAvailable = [3,3,2,1,1,4,2,3,2,2];
 
 
 export default function CustomerDataPage() {
@@ -222,7 +222,7 @@ export default function CustomerDataPage() {
                         />
                       </FormControl>
                       <FormDescription>
-                        Enter a number between 1 and 5.
+                        Enter a number between 1 and 10.
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -250,7 +250,7 @@ export default function CustomerDataPage() {
             <CardContent className="flex flex-wrap gap-4">
               {Array.from({ length: config.numResources }, (_, rIndex) => (
                 <div key={rIndex} className="space-y-2">
-                  <Label htmlFor={`available-r${rIndex}`}>{capitalTypeNames[rIndex] || `Capital Type ${rIndex}`}</Label>
+                  <Label htmlFor={`available-r${rIndex}`}>{capitalTypeNames[rIndex] || `Capital Type ${rIndex + 1}`}</Label>
                   <Input id={`available-r${rIndex}`} type="number" min="0" className="w-24 text-center" value={available[rIndex] ?? 0} onChange={(e) => handleAvailableChange(rIndex, parseInt(e.target.value) || 0)} />
                 </div>
               ))}
@@ -297,7 +297,7 @@ export default function CustomerDataPage() {
                       <div className="font-medium text-muted-foreground text-center">Credit Line</div>
                       {Array.from({ length: config.numResources }, (_, rIndex) => (
                           <React.Fragment key={rIndex}>
-                            <div className="flex items-center">{capitalTypeNames[rIndex] || `Capital ${rIndex}`}</div>
+                            <div className="flex items-center">{capitalTypeNames[rIndex] || `Capital ${rIndex + 1}`}</div>
                             <div>
                               <Input
                                 type="number"
@@ -327,7 +327,7 @@ export default function CustomerDataPage() {
                         <div/>
                         {Array.from({ length: config.numResources }, (_, rIndex) => (
                             <React.Fragment key={rIndex}>
-                                <div className="flex items-center">{capitalTypeNames[rIndex] || `Capital ${rIndex}`}</div>
+                                <div className="flex items-center">{capitalTypeNames[rIndex] || `Capital ${rIndex + 1}`}</div>
                                 <div className="flex items-center justify-center font-mono">
                                     {need[pIndex]?.[rIndex] ?? 0}
                                 </div>

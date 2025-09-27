@@ -61,13 +61,13 @@ const CustomerDetailsTable = ({
               <TableHead>Branch</TableHead>
               <TableHead>Balance ($)</TableHead>
               {Array.from({ length: numResources }, (_, i) => (
-                <TableHead key={i} className="text-center">{capitalTypeNames[i] || `Capital ${i}`}<br/>(Current Loan)</TableHead>
+                <TableHead key={i} className="text-center">{capitalTypeNames[i] || `Capital ${i + 1}`}<br/>(Current Loan)</TableHead>
               ))}
                {Array.from({ length: numResources }, (_, i) => (
-                <TableHead key={i} className="text-center bg-muted/30">{capitalTypeNames[i] || `Capital ${i}`}<br/>(Credit Line)</TableHead>
+                <TableHead key={i} className="text-center bg-muted/30">{capitalTypeNames[i] || `Capital ${i + 1}`}<br/>(Credit Line)</TableHead>
               ))}
               {Array.from({ length: numResources }, (_, i) => (
-                <TableHead key={i} className="text-center">{capitalTypeNames[i] || `Capital ${i}`}<br/>(Available Credit)</TableHead>
+                <TableHead key={i} className="text-center">{capitalTypeNames[i] || `Capital ${i + 1}`}<br/>(Available Credit)</TableHead>
               ))}
             </TableRow>
           </TableHeader>
@@ -205,7 +205,7 @@ export function BankersAlgorithmSimulator() {
           toast({
             variant: "destructive",
             title: "Request Denied",
-            description: `Customer C${requestProcess} request exceeds their available credit for ${capitalTypeNames[i] || `Capital Type ${i}`}.`,
+            description: `Customer C${requestProcess} request exceeds their available credit for ${capitalTypeNames[i] || `Capital Type ${i + 1}`}.`,
             duration: 5000,
           });
           return;
@@ -218,7 +218,7 @@ export function BankersAlgorithmSimulator() {
           toast({
             variant: "destructive",
             title: "Request Waitlisted",
-            description: `Not enough available capital for ${capitalTypeNames[i] || `Capital Type ${i}`}. Customer C${requestProcess} must wait.`,
+            description: `Not enough available capital for ${capitalTypeNames[i] || `Capital Type ${i + 1}`}. Customer C${requestProcess} must wait.`,
             duration: 5000,
           });
           return;
@@ -275,7 +275,7 @@ export function BankersAlgorithmSimulator() {
     }
     
     return Array.from({ length: numResources }, (_, r) => ({
-      name: capitalTypeNames[r] || `Capital ${r}`,
+      name: capitalTypeNames[r] || `Capital ${r + 1}`,
       Loaned: totalAllocation[r],
       Available: available[r] ?? 0,
     }));
@@ -306,7 +306,7 @@ export function BankersAlgorithmSimulator() {
         <CardContent className="flex flex-wrap gap-4">
           {Array.from({ length: numResources }, (_, rIndex) => (
             <div key={rIndex} className="space-y-2">
-              <Label htmlFor={`available-r${rIndex}`}>{capitalTypeNames[rIndex] || `Capital Type ${rIndex}`}</Label>
+              <Label htmlFor={`available-r${rIndex}`}>{capitalTypeNames[rIndex] || `Capital Type ${rIndex + 1}`}</Label>
               <Input id={`available-r${rIndex}`} type="number" min="0" className="w-24 text-center" value={available[rIndex] ?? 0} readOnly />
             </div>
           ))}
@@ -348,7 +348,7 @@ export function BankersAlgorithmSimulator() {
                 <div className="flex flex-wrap gap-4 p-4 border rounded-lg">
                      {Array.from({ length: numResources }, (_, rIndex) => (
                         <div key={rIndex} className="space-y-2">
-                            <Label htmlFor={`request-r${rIndex}`}>{capitalTypeNames[rIndex] || `Capital ${rIndex}`}</Label>
+                            <Label htmlFor={`request-r${rIndex}`}>{capitalTypeNames[rIndex] || `Capital ${rIndex + 1}`}</Label>
                             <Input 
                                 id={`request-r${rIndex}`} 
                                 type="number" 
