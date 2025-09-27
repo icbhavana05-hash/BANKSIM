@@ -33,7 +33,7 @@ const configFormSchema = z.object({
   numResources: z.coerce.number().min(1).max(10),
 });
 
-const capitalTypeNames = ['Cash', 'Bonds', 'Fixed Deposits', 'Gold Reserves', 'Foreign Exchange'];
+const capitalTypeNames = ['Cash', 'Bonds', 'Fixed Deposits', 'Gold Reserves', 'Foreign Exchange', 'Capital Type 6', 'Capital Type 7', 'Capital Type 8', 'Capital Type 9', 'Capital Type 10'];
 
 interface Customer {
   id: number;
@@ -44,22 +44,6 @@ interface Customer {
   allocation: number[];
   maxNeed: number[];
 }
-
-const defaultCustomers: Customer[] = [
-    {id: 0, name: 'Alice', accountNumber: '...7890', branch: 'Main St', balance: 50000, allocation: [0,1,0,0,0,1,0,2,0,1], maxNeed: [7,5,3,0,0,2,2,8,1,2]},
-    {id: 1, name: 'Bob', accountNumber: '...1234', branch: 'West End', balance: 25000, allocation: [2,0,0,0,0,3,1,0,2,0], maxNeed: [3,2,2,0,0,4,2,1,3,1]},
-    {id: 2, name: 'Charlie', accountNumber: '...5678', branch: 'Main St', balance: 120000, allocation: [3,0,2,0,0,1,0,1,0,3], maxNeed: [9,0,2,0,0,2,1,2,1,4]},
-    {id: 3, name: 'Diana', accountNumber: '...2468', branch: 'Northside', balance: 75000, allocation: [2,1,1,0,0,0,2,0,1,1], maxNeed: [4,2,2,0,0,1,3,1,2,2]},
-    {id: 4, name: 'Ethan', accountNumber: '...1357', branch: 'West End', balance: 15000, allocation: [0,0,2,0,0,2,0,0,3,0], maxNeed: [5,3,3,0,0,3,1,1,4,1]},
-    {id: 5, name: 'Fiona', accountNumber: '...8642', branch: 'Main St', balance: 250000, allocation: [1,2,1,0,0,1,1,1,1,1], maxNeed: [6,4,3,0,0,2,2,2,2,2]},
-    {id: 6, name: 'George', accountNumber: '...9753', branch: 'Southside', balance: 30000, allocation: [4,0,1,0,0,3,0,1,0,1], maxNeed: [8,1,2,0,0,4,1,2,1,2]},
-    {id: 7, name: 'Hannah', accountNumber: '...1122', branch: 'West End', balance: 95000, allocation: [2,2,0,0,0,1,2,0,2,0], maxNeed: [5,3,1,0,0,2,3,1,3,1]},
-    {id: 8, name: 'Ian', accountNumber: '...3344', branch: 'Northside', balance: 8000, allocation: [1,0,1,0,0,0,1,1,0,1], maxNeed: [3,1,2,0,0,1,2,2,1,2]},
-    {id: 9, name: 'Julia', accountNumber: '...5566', branch: 'Main St', balance: 42000, allocation: [3,1,0,0,0,2,0,1,1,0], maxNeed: [7,2,1,0,0,3,1,2,2,1]},
-  ];
-
-const initialAvailable = [3,3,2,1,1,4,2,3,2,2];
-
 
 export default function CustomerDataPage() {
   const [config, setConfig] = useState<{numProcesses: number; numResources: number} | null>(null);
@@ -105,31 +89,24 @@ export default function CustomerDataPage() {
   function onConfigSubmit(values: z.infer<typeof configFormSchema>) {
     setConfig(values);
     
-    const newCustomers = defaultCustomers.slice(0, values.numProcesses).map(c => ({
-      ...c,
-      allocation: c.allocation.slice(0, values.numResources),
-      maxNeed: c.maxNeed.slice(0, values.numResources)
+    const newCustomers = Array.from({ length: values.numProcesses }, (_, i) => ({
+      id: i,
+      name: '',
+      accountNumber: '',
+      branch: '',
+      balance: 0,
+      allocation: Array(values.numResources).fill(0),
+      maxNeed: Array(values.numResources).fill(0),
     }));
     setCustomers(newCustomers);
 
-    const newAvailable = initialAvailable.slice(0, values.numResources);
+    const newAvailable = Array(values.numResources).fill(0);
     setAvailable(newAvailable);
     
-    try {
-        sessionStorage.setItem('bankConfig', JSON.stringify(values));
-        sessionStorage.setItem('bankCustomers', JSON.stringify(newCustomers));
-        sessionStorage.setItem('bankAvailable', JSON.stringify(newAvailable));
-        toast({
-            title: "Data Initialized",
-            description: "New simulation data has been created and saved.",
-        });
-    } catch (e) {
-        toast({
-            variant: "destructive",
-            title: "Save Failed",
-            description: "Could not save initial data to session storage.",
-        });
-    }
+    toast({
+        title: "Data Initialized",
+        description: "Please fill in the customer and bank details below and click 'Save Data'.",
+    });
   }
 
  const handleCustomerChange = (
