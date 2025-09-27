@@ -85,15 +85,17 @@ export default function CustomerDataPage() {
         const parsedConfig = JSON.parse(storedConfig);
         setConfig(parsedConfig);
         configForm.reset(parsedConfig);
+        
+        if (storedCustomers) {
+            setCustomers(JSON.parse(storedCustomers));
+        }
+        if (storedAvailable) {
+            setAvailable(JSON.parse(storedAvailable));
+        }
+
       } else {
         // If no config, initialize with default
         onConfigSubmit(configForm.getValues());
-      }
-      if (storedCustomers) {
-        setCustomers(JSON.parse(storedCustomers));
-      }
-      if (storedAvailable) {
-        setAvailable(JSON.parse(storedAvailable));
       }
     } catch(e) {
       console.error("Failed to load from session storage", e);
@@ -102,7 +104,7 @@ export default function CustomerDataPage() {
 
   function onConfigSubmit(values: z.infer<typeof configFormSchema>) {
     setConfig(values);
-    // Initialize customers and available based on new config
+    
     const newCustomers = defaultCustomers.slice(0, values.numProcesses).map(c => ({
       ...c,
       allocation: c.allocation.slice(0, values.numResources),
@@ -112,6 +114,22 @@ export default function CustomerDataPage() {
 
     const newAvailable = initialAvailable.slice(0, values.numResources);
     setAvailable(newAvailable);
+    
+    try {
+        sessionStorage.setItem('bankConfig', JSON.stringify(values));
+        sessionStorage.setItem('bankCustomers', JSON.stringify(newCustomers));
+        sessionStorage.setItem('bankAvailable', JSON.stringify(newAvailable));
+        toast({
+            title: "Data Initialized",
+            description: "New simulation data has been created and saved.",
+        });
+    } catch (e) {
+        toast({
+            variant: "destructive",
+            title: "Save Failed",
+            description: "Could not save initial data to session storage.",
+        });
+    }
   }
 
  const handleCustomerChange = (
