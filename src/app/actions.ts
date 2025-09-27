@@ -3,8 +3,15 @@
 import {
   determineSafeSequence,
   type SafeSequenceInput,
-  type SafeSequenceOutput,
 } from '@/ai/flows/safe-sequence-determination';
+
+// Add an explanation field to the output type for errors
+export type SafeSequenceOutput = {
+  isSafe: boolean;
+  safeSequence: number[];
+  explanation?: string;
+};
+
 
 export async function getSafeSequence(
   input: SafeSequenceInput

@@ -52,9 +52,9 @@ const prompt = ai.definePrompt({
   name: 'safeSequencePrompt',
   input: {schema: SafeSequenceInputSchema},
   output: {schema: SafeSequenceOutputSchema},
-  prompt: `You are an expert in the Banker's Algorithm for financial deadlock avoidance. 
-  
-  You will be given the state of a banking system. Your task is to determine if the system is in a safe state.
+  prompt: `You are an expert in the Banker's Algorithm for financial deadlock avoidance. Your task is to determine if a banking system is in a safe state.
+
+  You will be given the state of a banking system:
   - "processes" are "customers".
   - "resources" are "capital types".
   - "allocation" is "current loans".
@@ -68,16 +68,12 @@ const prompt = ai.definePrompt({
   - Current Loans (Allocated): {{json allocation}}
   - Available Bank Capital: {{json available}}
 
-  Execute the Banker's Algorithm:
-  1.  Calculate the 'Need' matrix ('Credit Line' - 'Current Loans').
-  2.  Initialize a 'Work' vector equal to 'Available Bank Capital' and a 'Finish' array for all customers, set to 'false'.
-  3.  Find a customer 'i' such that 'Finish[i]' is false and their 'Need' is less than or equal to the 'Work' vector.
-  4.  If no such customer exists, go to step 6.
-  5.  If found, update the 'Work' vector by adding the customer's 'Current Loans' ('Work' = 'Work' + 'Allocation[i]'), set 'Finish[i]' to 'true', add customer 'i' to the safe sequence, and go back to step 3.
-  6.  If all customers have 'Finish[i]' as 'true', the system is in a safe state.
-
-  Based on this algorithm, determine if a safe state exists and provide the safe sequence if one is found. If no safe sequence exists, return an empty array for the sequence and set 'isSafe' to false. 
+  Carefully execute the Banker's Algorithm to determine if a safe state exists.
+  1. Calculate the 'Need' matrix for each customer ('Credit Line' - 'Current Loans').
+  2. Find a sequence of customers {C0, C1, ... Cn} such that for each customer Ci, their 'Need' can be satisfied by the available capital, plus the capital from all preceding customers in the sequence.
   
+  Based on your analysis, provide a JSON response indicating whether the state is safe ('isSafe') and the safe sequence of customer indices ('safeSequence'). If no safe sequence can be found, 'isSafe' must be false and 'safeSequence' must be an empty array.
+
   Your entire output must be only the valid JSON object specified in the output schema.
   `,
 });

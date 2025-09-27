@@ -40,7 +40,7 @@ const CustomerDetailsTable = ({
 }) => (
   <Card>
     <CardHeader>
-      <CardTitle>Customer Loan Details</CardTitle>
+      <CardTitle>Customer Details</CardTitle>
       <CardDescription>
         Overview of each customer's financial state. You can edit their current loans and credit lines here.
       </CardDescription>
@@ -188,7 +188,7 @@ export function BankersAlgorithmSimulator() {
         available,
       });
       setResult(res);
-      if (res && !res.isSafe && res.explanation.includes('error')) {
+      if (res && 'explanation' in res && res.explanation) {
         toast({
             variant: "destructive",
             title: "Error Analyzing System",
@@ -393,7 +393,7 @@ export function BankersAlgorithmSimulator() {
           </div>
       )}
 
-      {result && !result.explanation.includes('error') && (
+      {result && (!('explanation' in result) || !result.explanation) && (
         <Card className={cn(
           "transition-all duration-500",
           result.isSafe ? "border-accent" : "border-destructive"
