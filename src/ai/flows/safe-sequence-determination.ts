@@ -39,9 +39,6 @@ const SafeSequenceOutputSchema = z.object({
   safeSequence: z
     .array(z.number())
     .describe('The safe sequence of customers, if it exists.'),
-  explanation: z
-    .string()
-    .describe('An explanation of how the safe sequence was determined, using banking terms like "customer", "capital", "loans", and "credit lines".'),
 });
 export type SafeSequenceOutput = z.infer<typeof SafeSequenceOutputSchema>;
 
@@ -55,36 +52,33 @@ const prompt = ai.definePrompt({
   name: 'safeSequencePrompt',
   input: {schema: SafeSequenceInputSchema},
   output: {schema: SafeSequenceOutputSchema},
-  prompt: `You are an expert in the Banker's Algorithm for financial deadlock avoidance. Your audience understands banking, not computer science. Use banking terminology.
+  prompt: `You are an expert in the Banker's Algorithm for financial deadlock avoidance. 
+  
+  You will be given the state of a banking system. Your task is to determine if the system is in a safe state.
+  - "processes" are "customers".
+  - "resources" are "capital types".
+  - "allocation" is "current loans".
+  - "maxNeed" is "credit lines".
+  - "available" is "available bank capital".
 
-  - A "process" is a "customer".
-  - A "resource" is a "capital type".
-  - "Allocation" is "current loans".
-  - "Maximum Need" is "credit lines".
-  - "Available" is "available bank capital".
-
-  Given the following capital allocation state, determine if a safe sequence exists by following the Banker's Algorithm precisely.
-
-  **System State:**
-  - Number of customers: {{{processes}}}
-  - Number of capital types: {{{resources}}}
-  - Credit Lines (Max loans): {{json maxNeed}}
+  System State:
+  - Customers: {{{processes}}}
+  - Capital Types: {{{resources}}}
+  - Credit Lines (Max Need): {{json maxNeed}}
   - Current Loans (Allocated): {{json allocation}}
   - Available Bank Capital: {{json available}}
 
-  **Your Task:**
-  1.  **Calculate Available Credit (Remaining Need):** For each customer, calculate their 'Available Credit' (Remaining Need) by subtracting 'Current Loans' from their 'Credit Line'.
-  2.  **Execute the Banker's Algorithm:**
-      - Initialize a 'Work' vector equal to 'Available Bank Capital' and a 'Finish' array (all 'false').
-      - Repeatedly search for a customer whose 'Available Credit' is less than or equal to the 'Work' vector and who is not yet 'Finished'.
-      - When you find one, add them to the safe sequence, and add their 'Current Loans' back to the 'Work' vector, marking them as 'Finished'.
-      - Continue until no more customers can be serviced.
-  3.  **Determine the Result:**
-      - If all customers are marked 'Finished', the system is in a **safe state**. Provide the sequence.
-      - If you cannot find any more serviceable customers but some are still not 'Finished', the system is in an **unsafe state**. Explain why a deadlock is possible.
-  4.  **Provide an Explanation:** In your explanation, detail the steps you took. Show the initial 'Available Credit' calculation and describe the iterative process of finding the safe sequence, including how the 'Work' vector changed. Conclude with the final safety status.
+  Execute the Banker's Algorithm:
+  1.  Calculate the 'Need' matrix ('Credit Line' - 'Current Loans').
+  2.  Initialize a 'Work' vector equal to 'Available Bank Capital' and a 'Finish' array for all customers, set to 'false'.
+  3.  Find a customer 'i' such that 'Finish[i]' is false and their 'Need' is less than or equal to the 'Work' vector.
+  4.  If no such customer exists, go to step 6.
+  5.  If found, update the 'Work' vector by adding the customer's 'Current Loans' ('Work' = 'Work' + 'Allocation[i]'), set 'Finish[i]' to 'true', add customer 'i' to the safe sequence, and go back to step 3.
+  6.  If all customers have 'Finish[i]' as 'true', the system is in a safe state.
+
+  Based on this algorithm, determine if a safe state exists and provide the safe sequence if one is found. If no safe sequence exists, return an empty array for the sequence and set 'isSafe' to false. 
   
-  Ensure the output is valid JSON.
+  Your entire output must be only the valid JSON object specified in the output schema.
   `,
 });
 
