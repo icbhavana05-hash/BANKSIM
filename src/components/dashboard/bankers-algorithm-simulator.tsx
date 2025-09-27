@@ -122,9 +122,9 @@ const CustomerDetailsTable = ({
 );
 
 
-export function BankersAlgorithmSimulator() {
-  const [numProcesses, setNumProcesses] = useState(5);
-  const [numResources, setNumResources] = useState(3);
+export function BankersAlgorithmSimulator({ initialNumProcesses, initialNumResources }: { initialNumProcesses: number, initialNumResources: number }) {
+  const [numProcesses, setNumProcesses] = useState(initialNumProcesses);
+  const [numResources, setNumResources] = useState(initialNumResources);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [available, setAvailable] = useState<number[]>([]);
   
@@ -137,72 +137,68 @@ export function BankersAlgorithmSimulator() {
   const [isRequestPending, startRequestTransition] = useTransition();
 
   const defaultCustomers: Customer[] = useMemo(() => [
-    {id: 0, name: 'Alice', accountNumber: '...7890', branch: 'Main St', balance: 50000, allocation: [0,1,0], maxNeed: [7,5,3]},
-    {id: 1, name: 'Bob', accountNumber: '...1234', branch: 'West End', balance: 25000, allocation: [2,0,0], maxNeed: [3,2,2]},
-    {id: 2, name: 'Charlie', accountNumber: '...5678', branch: 'Main St', balance: 120000, allocation: [3,0,2], maxNeed: [9,0,2]},
-    {id: 3, name: 'Diana', accountNumber: '...2468', branch: 'Northside', balance: 75000, allocation: [2,1,1], maxNeed: [4,2,2]},
-    {id: 4, name: 'Ethan', accountNumber: '...1357', branch: 'West End', balance: 15000, allocation: [0,0,2], maxNeed: [5,3,3]},
+    {id: 0, name: 'Alice', accountNumber: '...7890', branch: 'Main St', balance: 50000, allocation: [0,1,0,0,0], maxNeed: [7,5,3,0,0]},
+    {id: 1, name: 'Bob', accountNumber: '...1234', branch: 'West End', balance: 25000, allocation: [2,0,0,0,0], maxNeed: [3,2,2,0,0]},
+    {id: 2, name: 'Charlie', accountNumber: '...5678', branch: 'Main St', balance: 120000, allocation: [3,0,2,0,0], maxNeed: [9,0,2,0,0]},
+    {id: 3, name: 'Diana', accountNumber: '...2468', branch: 'Northside', balance: 75000, allocation: [2,1,1,0,0], maxNeed: [4,2,2,0,0]},
+    {id: 4, name: 'Ethan', accountNumber: '...1357', branch: 'West End', balance: 15000, allocation: [0,0,2,0,0], maxNeed: [5,3,3,0,0]},
+    {id: 5, name: 'Fiona', accountNumber: '...8642', branch: 'Main St', balance: 250000, allocation: [1,2,1,0,0], maxNeed: [6,4,3,0,0]},
+    {id: 6, name: 'George', accountNumber: '...9753', branch: 'Southside', balance: 30000, allocation: [4,0,1,0,0], maxNeed: [8,1,2,0,0]},
+    {id: 7, name: 'Hannah', accountNumber: '...1122', branch: 'West End', balance: 95000, allocation: [2,2,0,0,0], maxNeed: [5,3,1,0,0]},
+    {id: 8, name: 'Ian', accountNumber: '...3344', branch: 'Northside', balance: 8000, allocation: [1,0,1,0,0], maxNeed: [3,1,2,0,0]},
+    {id: 9, name: 'Julia', accountNumber: '...5566', branch: 'Main St', balance: 42000, allocation: [3,1,0,0,0], maxNeed: [7,2,1,0,0]},
   ], []);
 
   // Load from session storage on mount
   useEffect(() => {
     try {
-      const storedCustomers = sessionStorage.getItem('bankCustomers');
-      const storedAvailable = sessionStorage.getItem('bankAvailable');
-      const storedNumResources = sessionStorage.getItem('bankNumResources');
-      const storedNumProcesses = sessionStorage.getItem('bankNumProcesses');
+      const storedCustomers = sessionStorage.getItem(`bankCustomers_${initialNumProcesses}_${initialNumResources}`);
+      const storedAvailable = sessionStorage.getItem(`bankAvailable_${initialNumProcesses}_${initialNumResources}`);
       
       if (storedCustomers) {
         setCustomers(JSON.parse(storedCustomers));
       } else {
-        setCustomers(defaultCustomers.slice(0, numProcesses).map(c => ({...c, allocation: c.allocation.slice(0, numResources), maxNeed: c.maxNeed.slice(0, numResources)})));
+        const initialCustomers = defaultCustomers.slice(0, initialNumProcesses).map(c => ({
+          ...c,
+          allocation: c.allocation.slice(0, initialNumResources),
+          maxNeed: c.maxNeed.slice(0, initialNumResources)
+        }));
+        setCustomers(initialCustomers);
       }
+
       if (storedAvailable) {
         setAvailable(JSON.parse(storedAvailable));
       } else {
-        setAvailable([3,3,2].slice(0, numResources));
-      }
-      if (storedNumResources) {
-        setNumResources(JSON.parse(storedNumResources));
-      }
-      if (storedNumProcesses) {
-        setNumProcesses(JSON.parse(storedNumProcesses));
+        const initialAvailable = [3,3,2,1,1].slice(0, initialNumResources);
+        setAvailable(initialAvailable);
       }
     } catch (e) {
       console.error("Could not load from session storage", e);
-      setCustomers(defaultCustomers.slice(0, numProcesses).map(c => ({...c, allocation: c.allocation.slice(0, numResources), maxNeed: c.maxNeed.slice(0, numResources)})));
-      setAvailable([3,3,2].slice(0, numResources));
+      const initialCustomers = defaultCustomers.slice(0, initialNumProcesses).map(c => ({
+        ...c,
+        allocation: c.allocation.slice(0, initialNumResources),
+        maxNeed: c.maxNeed.slice(0, initialNumResources)
+      }));
+      setCustomers(initialCustomers);
+      const initialAvailable = [3,3,2,1,1].slice(0, initialNumResources);
+      setAvailable(initialAvailable);
     }
-  }, []);
+  }, [initialNumProcesses, initialNumResources, defaultCustomers]);
+
 
   // Save to session storage on change
   useEffect(() => {
     try {
-      sessionStorage.setItem('bankCustomers', JSON.stringify(customers));
-      sessionStorage.setItem('bankAvailable', JSON.stringify(available));
-      sessionStorage.setItem('bankNumResources', JSON.stringify(numResources));
-      sessionStorage.setItem('bankNumProcesses', JSON.stringify(numProcesses));
+      if (customers.length > 0) {
+        sessionStorage.setItem(`bankCustomers_${numProcesses}_${numResources}`, JSON.stringify(customers));
+      }
+      if (available.length > 0) {
+        sessionStorage.setItem(`bankAvailable_${numProcesses}_${numResources}`, JSON.stringify(available));
+      }
     } catch (e) {
       console.error("Could not save to session storage", e);
     }
-  }, [customers, available, numResources, numProcesses]);
-
-
-  useEffect(() => {
-    const newCustomers = Array.from({ length: numProcesses }, (_, p) => {
-      const existing = customers[p] || defaultCustomers[p] || { id: p, name: `Customer ${p}`, accountNumber: 'N/A', branch: 'N/A', balance: 0, allocation: [], maxNeed: [] };
-      return {
-        ...existing,
-        allocation: Array.from({length: numResources}, (_, r) => existing.allocation[r] || 0),
-        maxNeed: Array.from({length: numResources}, (_, r) => existing.maxNeed[r] || 0),
-      }
-    });
-    setCustomers(newCustomers);
-
-    const newAvailable = Array.from({ length: numResources }, (_, r) => available[r] || 0);
-    setAvailable(newAvailable);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [numProcesses, numResources]);
+  }, [customers, available, numProcesses, numResources]);
   
   useEffect(() => {
     setRequestVector(Array(numResources).fill(0));
@@ -214,7 +210,7 @@ export function BankersAlgorithmSimulator() {
   const need = useMemo(() => 
     Array.from({ length: numProcesses }, (_, p) => 
       Array.from({ length: numResources }, (_, r) => 
-        (maxNeed[p]?.[r] ?? 0) - (allocation[p]?.[r] ?? 0)
+        Math.max(0, (maxNeed[p]?.[r] ?? 0) - (allocation[p]?.[r] ?? 0))
       )
     ), [numProcesses, numResources, maxNeed, allocation]
   );
@@ -222,15 +218,13 @@ export function BankersAlgorithmSimulator() {
   const handleCustomerChange = (pIndex: number, rIndex: number, value: number, type: 'allocation' | 'max') => {
     setCustomers(prev => {
       const newCustomers = prev.map(c => ({...c, allocation: [...c.allocation], maxNeed: [...c.maxNeed]}));
-      if (newCustomers[pIndex]) {
-        const customerToUpdate = newCustomers[pIndex];
-        if (customerToUpdate) {
-            if (type === 'allocation') {
-                customerToUpdate.allocation[rIndex] = value;
-            } else {
-                customerToUpdate.maxNeed[rIndex] = value;
-            }
-        }
+      const customerToUpdate = newCustomers[pIndex];
+      if (customerToUpdate) {
+          if (type === 'allocation') {
+              customerToUpdate.allocation[rIndex] = value;
+          } else {
+              customerToUpdate.maxNeed[rIndex] = value;
+          }
       }
       return newCustomers;
     });
@@ -277,6 +271,7 @@ export function BankersAlgorithmSimulator() {
     startRequestTransition(async () => {
       // 1. Check if Request <= Need for the process
       const customerNeed = need[requestProcess];
+      if (!customerNeed) return;
       for(let i = 0; i < numResources; i++) {
         if (requestVector[i] > (customerNeed[i] ?? 0)) {
           toast({
@@ -357,26 +352,18 @@ export function BankersAlgorithmSimulator() {
       Available: available[r] ?? 0,
     }));
   }, [numProcesses, numResources, allocation, available]);
+  
+  if (customers.length === 0) {
+    return (
+       <div className="flex justify-center items-center flex-col gap-4 p-8">
+          <Loader2 className="h-16 w-16 animate-spin text-primary"/>
+          <p className="text-muted-foreground">Loading customer data...</p>
+        </div>
+    )
+  }
 
   return (
     <div className="space-y-8">
-      <Card>
-        <CardHeader>
-          <CardTitle>Bank's Capital Configuration</CardTitle>
-          <CardDescription>Define the number of customers and capital types in the system.</CardDescription>
-        </CardHeader>
-        <CardContent className="grid md:grid-cols-2 gap-6">
-          <div className="space-y-2">
-            <Label htmlFor="numProcesses">Number of Customers</Label>
-            <Input id="numProcesses" type="number" min="1" value={numProcesses} onChange={(e) => setNumProcesses(parseInt(e.target.value) || 1)} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="numResources">Number of Capital Types</Label>
-            <Input id="numResources" type="number" min="1" max={capitalTypeNames.length} value={numResources} onChange={(e) => setNumResources(parseInt(e.target.value) || 1)} />
-          </div>
-        </CardContent>
-      </Card>
-
       <CustomerDetailsTable
         customers={customers}
         numResources={numResources}

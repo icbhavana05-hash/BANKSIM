@@ -26,31 +26,26 @@ import * as z from 'zod';
 import { Loader2 } from 'lucide-react';
 
 const formSchema = z.object({
-  name: z.string().min(2, {
-    message: 'Name must be at least 2 characters.',
-  }),
-  amount: z.coerce.number().positive({
-    message: 'Loan amount must be a positive number.',
-  }),
+  numProcesses: z.coerce.number().min(1).max(10),
+  numResources: z.coerce.number().min(1).max(5),
 });
 
 export default function DashboardPage() {
-  const [showSimulator, setShowSimulator] = useState(false);
+  const [config, setConfig] = useState<{numProcesses: number; numResources: number} | null>(null);
+  
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
-      name: '',
-      amount: 0,
+      numProcesses: 5,
+      numResources: 3,
     },
   });
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    // In a real scenario, you might pass these values to the simulator
-    console.log(values);
-    setShowSimulator(true);
+    setConfig(values);
   }
 
-  if (!showSimulator) {
+  if (!config) {
     return (
       <>
         <div className="flex items-center mb-6">
@@ -60,9 +55,9 @@ export default function DashboardPage() {
         </div>
         <Card className="max-w-2xl">
           <CardHeader>
-            <CardTitle>Initial Details</CardTitle>
+            <CardTitle>Bank Configuration</CardTitle>
             <CardDescription>
-              Enter your name and a loan amount to begin the simulation.
+              Define the number of customers and capital types for the simulation.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -70,38 +65,32 @@ export default function DashboardPage() {
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
                 <FormField
                   control={form.control}
-                  name="name"
+                  name="numProcesses"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Full Name</FormLabel>
+                      <FormLabel>Number of Customers</FormLabel>
                       <FormControl>
-                        <Input placeholder="e.g., Jane Smith" {...field} />
+                        <Input type="number" {...field} />
                       </FormControl>
-                      <FormDescription>Your legal full name.</FormDescription>
+                      <FormDescription>Enter a number between 1 and 10.</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
                 />
                 <FormField
                   control={form.control}
-                  name="amount"
+                  name="numResources"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Initial Loan Amount ($)</FormLabel>
+                      <FormLabel>Number of Capital Types</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
-                          placeholder="e.g., 5000"
                           {...field}
-                          onChange={(e) =>
-                            field.onChange(
-                              e.target.value === '' ? '' : Number(e.target.value)
-                            )
-                          }
                         />
                       </FormControl>
                       <FormDescription>
-                        An initial amount to configure the simulation.
+                        Enter a number between 1 and 5.
                       </FormDescription>
                       <FormMessage />
                     </FormItem>
@@ -127,11 +116,14 @@ export default function DashboardPage() {
         <h1 className="text-2xl lg:text-3xl font-bold font-headline tracking-tight">
           Banker's Guide
         </h1>
-        <Button variant="outline" onClick={() => setShowSimulator(false)}>
+        <Button variant="outline" onClick={() => setConfig(null)}>
           Reset
         </Button>
       </div>
-      <BankersAlgorithmSimulator />
+      <BankersAlgorithmSimulator 
+        initialNumProcesses={config.numProcesses}
+        initialNumResources={config.numResources}
+      />
     </>
   );
 }
