@@ -17,7 +17,7 @@ import { login } from '@/app/actions';
 
 export function LoginForm() {
   const router = useRouter();
-  const [loginId, setLoginId] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -27,31 +27,21 @@ export function LoginForm() {
     setError('');
     setIsLoading(true);
 
-    if (!loginId || !password) {
-      setError('Login ID and password are required.');
+    if (!username || !password) {
+      setError('Username and password are required.');
       setIsLoading(false);
       return;
     }
 
-    if (!/^[a-zA-Z\s]+$/.test(loginId)) {
-      setError('Login ID must contain only letters and spaces.');
-      setIsLoading(false);
-      return;
-    }
-
-    if (!/^\d+$/.test(password)) {
-      setError('Password must contain only numbers.');
-      setIsLoading(false);
-      return;
-    }
-
-    // Use MongoDB-backed session via server action
-    const res = await login(loginId.trim());
+    // Authenticate against MongoDB admins collection
+    const res = await login(username.trim(), password);
     if (!res.ok) {
       setError(res.error || 'Login failed');
       setIsLoading(false);
       return;
     }
+    
+    // Success - redirect to dashboard
     router.push('/dashboard');
   };
 
@@ -78,30 +68,32 @@ export function LoginForm() {
       <CardContent className="px-6 pb-6">
         <form onSubmit={handleLogin} className="space-y-5">
           <div className="space-y-2">
-            <Label htmlFor="loginId" className="text-sm font-medium">Login ID</Label>
+            <Label htmlFor="username" className="text-sm font-medium">Username</Label>
             <Input
-              id="loginId"
-              placeholder="e.g. Admin User"
-              value={loginId}
-              onChange={(e) => setLoginId(e.target.value)}
+              id="username"
+              placeholder="Enter your username"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
               required
               disabled={isLoading}
               className="h-11"
               aria-describedby={error ? 'error-message' : undefined}
+              autoComplete="username"
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="password" className="text-sm font-medium">Password (Numbers only)</Label>
+            <Label htmlFor="password" className="text-sm font-medium">Password</Label>
             <Input
               id="password"
               type="password"
-              placeholder="e.g. 123456"
+              placeholder="Enter your password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
               disabled={isLoading}
               className="h-11"
               aria-describedby={error ? 'error-message' : undefined}
+              autoComplete="current-password"
             />
           </div>
           {error && (

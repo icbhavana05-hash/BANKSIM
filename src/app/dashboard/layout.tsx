@@ -10,6 +10,10 @@ import {
   PanelLeft,
   Users,
   Sparkles,
+  Brain,
+  BarChart3,
+  UserCog,
+  Database,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -48,7 +52,7 @@ function NavLink({
   );
 }
 
-function MobileNav() {
+function MobileNav({ isSuperAdmin }: { isSuperAdmin: boolean }) {
   return (
     <Sheet>
       <SheetTrigger asChild>
@@ -71,13 +75,21 @@ function MobileNav() {
           </Link>
           <NavLink href="/dashboard" icon={<Sparkles className="h-5 w-5" />} label="AI Simulator" />
           <NavLink href="/dashboard/customer-data" icon={<Users className="h-5 w-5" />} label="Customer Data" />
+          <NavLink href="/dashboard/loan-predictor" icon={<Brain className="h-5 w-5" />} label="Loan Predictor" />
+          <NavLink href="/dashboard/loan-statistics" icon={<BarChart3 className="h-5 w-5" />} label="Loan Analytics" />
+          {isSuperAdmin && (
+            <>
+              <NavLink href="/dashboard/admin-management" icon={<UserCog className="h-5 w-5" />} label="Admin Management" />
+              <NavLink href="/dashboard/database-management" icon={<Database className="h-5 w-5" />} label="Database" />
+            </>
+          )}
         </nav>
       </SheetContent>
     </Sheet>
   );
 }
 
-function SidebarNav({ onLogout }: { onLogout: () => void }) {
+function SidebarNav({ onLogout, username, isSuperAdmin }: { onLogout: () => void; username?: string; isSuperAdmin: boolean }) {
   return (
      <div className="hidden border-r bg-card md:block">
       <div className="flex h-full max-h-screen flex-col gap-2">
@@ -94,9 +106,23 @@ function SidebarNav({ onLogout }: { onLogout: () => void }) {
           <nav className="grid items-start gap-1 px-3 lg:px-4">
             <NavLink href="/dashboard" icon={<Sparkles className="h-4 w-4" />} label="AI Simulator" />
             <NavLink href="/dashboard/customer-data" icon={<Users className="h-4 w-4" />} label="Customer Data" />
+            <NavLink href="/dashboard/loan-predictor" icon={<Brain className="h-4 w-4" />} label="Loan Predictor" />
+            <NavLink href="/dashboard/loan-statistics" icon={<BarChart3 className="h-4 w-4" />} label="Loan Analytics" />
+            {isSuperAdmin && (
+              <>
+                <NavLink href="/dashboard/admin-management" icon={<UserCog className="h-4 w-4" />} label="Admin Management" />
+                <NavLink href="/dashboard/database-management" icon={<Database className="h-4 w-4" />} label="Database" />
+              </>
+            )}
           </nav>
         </div>
-        <div className="mt-auto p-4 space-y-3">
+        <div className="mt-auto p-4 space-y-3 border-t">
+          {username && (
+            <div className="px-3 py-2 text-sm text-muted-foreground">
+              <div className="font-medium text-foreground">Logged in as</div>
+              <div className="truncate">@{username}</div>
+            </div>
+          )}
           <ThemeToggle />
           <Button size="sm" variant="outline" className="w-full" onClick={onLogout}>
             <LogOut className="mr-2 h-4 w-4" />
@@ -108,7 +134,7 @@ function SidebarNav({ onLogout }: { onLogout: () => void }) {
   )
 }
 
-function AuthGuard({ children }: { children: React.ReactNode }) {
+function AuthGuard({ children, onUserLoaded }: { children: React.ReactNode; onUserLoaded: (username: string, role: string) => void }) {
   const router = useRouter();
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
@@ -117,11 +143,12 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
       const user = await getSessionUser();
       if (user) {
         setIsAuthenticated(true);
+        onUserLoaded(user.username, user.role);
       } else {
         router.replace('/');
       }
     })();
-  }, [router]);
+  }, [router, onUserLoaded]);
   
   if (!isAuthenticated) {
      return (
@@ -147,18 +174,25 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const [username, setUsername] = useState<string>('');
+  const [isSuperAdmin, setIsSuperAdmin] = useState<boolean>(false);
   
   const handleLogout = () => {
     logout().finally(() => router.push('/'));
   };
 
+  const handleUserLoaded = (username: string, role: string) => {
+    setUsername(username);
+    setIsSuperAdmin(role === 'super-admin');
+  };
+
   return (
-    <AuthGuard>
+    <AuthGuard onUserLoaded={handleUserLoaded}>
        <div className="grid min-h-screen w-full md:grid-cols-[240px_1fr] lg:grid-cols-[280px_1fr]">
-        <SidebarNav onLogout={handleLogout} />
+        <SidebarNav onLogout={handleLogout} username={username} isSuperAdmin={isSuperAdmin} />
         <div className="flex flex-col">
           <header className="flex h-16 items-center gap-4 border-b bg-card px-4 lg:h-[70px] lg:px-6 md:hidden">
-            <MobileNav />
+            <MobileNav isSuperAdmin={isSuperAdmin} />
             <div className="w-full flex-1" />
             <ThemeToggle />
           </header>

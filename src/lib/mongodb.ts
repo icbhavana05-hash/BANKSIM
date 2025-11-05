@@ -51,3 +51,40 @@ export type BankState = {
   available: number[];
   updatedAt: Date;
 };
+
+export type LoanEnquiry = {
+  _id?: any;
+  loginId: string;
+  // Applicant information
+  no_of_dependents: number;
+  education: 'Graduate' | 'Not Graduate';
+  self_employed: 'Yes' | 'No';
+  income_annum: number;
+  loan_amount: number;
+  loan_term: number;
+  cibil_score: number;
+  residential_assets_value: number;
+  commercial_assets_value: number;
+  luxury_assets_value: number;
+  bank_asset_value: number;
+  // Prediction results
+  prediction: 'Approved' | 'Rejected';
+  approval_probability: number;
+  rejection_probability: number;
+  confidence: number;
+  // Metadata
+  enquiredAt: Date;
+};
+
+export type Admin = {
+  _id?: any;
+  username: string;
+  password: string; // In production, this should be hashed
+  email: string;
+  fullName: string;
+  role: 'super-admin' | 'admin';
+  isActive: boolean;
+  createdAt: Date;
+  createdBy?: string;
+  lastLogin?: Date;
+};
