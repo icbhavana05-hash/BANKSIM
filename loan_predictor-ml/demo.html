@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Loan Prediction API - Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+        }
+
+        .form-container {
+            padding: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            margin-top: 10px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result-container {
+            margin-top: 30px;
+            padding: 20px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .result-container.show {
+            display: block;
+        }
+
+        .result-approved {
+            background: #d4edda;
+            border: 2px solid #28a745;
+        }
+
+        .result-rejected {
+            background: #f8d7da;
+            border: 2px solid #dc3545;
+        }
+
+        .result-container h3 {
+            margin-bottom: 15px;
+            font-size: 1.5rem;
+        }
+
+        .result-approved h3 {
+            color: #28a745;
+        }
+
+        .result-rejected h3 {
+            color: #dc3545;
+        }
+
+        .result-details {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .result-item {
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+        }
+
+        .result-item strong {
+            display: block;
+            font-size: 0.9rem;
+            color: #666;
+            margin-bottom: 5px;
+        }
+
+        .result-item span {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            display: none;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        @media (max-width: 768px) {
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+            
+            .result-details {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏦 Loan Prediction API</h1>
+            <p>Enter loan application details to get instant approval prediction</p>
+        </div>
+
+        <div class="form-container">
+            <form id="loanForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="no_of_dependents">Number of Dependents</label>
+                        <input type="number" id="no_of_dependents" name="no_of_dependents" min="0" value="2" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="education">Education</label>
+                        <select id="education" name="education" required>
+                            <option value="Graduate">Graduate</option>
+                            <option value="Not Graduate">Not Graduate</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="self_employed">Self Employed</label>
+                        <select id="self_employed" name="self_employed" required>
+                            <option value="No">No</option>
+                            <option value="Yes">Yes</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="cibil_score">CIBIL Score (300-900)</label>
+                        <input type="number" id="cibil_score" name="cibil_score" min="300" max="900" value="778" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="income_annum">Annual Income (₹)</label>
+                        <input type="number" id="income_annum" name="income_annum" min="0" step="0.01" value="9600000" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="loan_amount">Loan Amount (₹)</label>
+                        <input type="number" id="loan_amount" name="loan_amount" min="0" step="0.01" value="29900000" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="loan_term">Loan Term (months)</label>
+                        <input type="number" id="loan_term" name="loan_term" min="0" step="0.01" value="12" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="residential_assets_value">Residential Assets (₹)</label>
+                        <input type="number" id="residential_assets_value" name="residential_assets_value" min="0" step="0.01" value="2400000" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="commercial_assets_value">Commercial Assets (₹)</label>
+                        <input type="number" id="commercial_assets_value" name="commercial_assets_value" min="0" step="0.01" value="17600000" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="luxury_assets_value">Luxury Assets (₹)</label>
+                        <input type="number" id="luxury_assets_value" name="luxury_assets_value" min="0" step="0.01" value="22700000" required>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="bank_asset_value">Bank Assets (₹)</label>
+                    <input type="number" id="bank_asset_value" name="bank_asset_value" min="0" step="0.01" value="8000000" required>
+                </div>
+
+                <button type="submit" id="submitBtn">Predict Loan Approval</button>
+            </form>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p style="margin-top: 10px;">Processing your request...</p>
+            </div>
+
+            <div class="error-message" id="errorMessage"></div>
+
+            <div class="result-container" id="resultContainer">
+                <h3 id="resultTitle"></h3>
+                <p id="resultMessage"></p>
+                <div class="result-details">
+                    <div class="result-item">
+                        <strong>Status</strong>
+                        <span id="resultStatus"></span>
+                    </div>
+                    <div class="result-item">
+                        <strong>Confidence</strong>
+                        <span id="resultConfidence"></span>
+                    </div>
+                    <div class="result-item">
+                        <strong>Approval Probability</strong>
+                        <span id="resultApproval"></span>
+                    </div>
+                    <div class="result-item">
+                        <strong>Rejection Probability</strong>
+                        <span id="resultRejection"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000/predict';
+
+        document.getElementById('loanForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // Hide previous results and errors
+            document.getElementById('resultContainer').classList.remove('show', 'result-approved', 'result-rejected');
+            document.getElementById('errorMessage').classList.remove('show');
+            document.getElementById('loading').classList.add('show');
+            document.getElementById('submitBtn').disabled = true;
+
+            // Collect form data
+            const formData = {
+                no_of_dependents: parseInt(document.getElementById('no_of_dependents').value),
+                education: document.getElementById('education').value,
+                self_employed: document.getElementById('self_employed').value,
+                income_annum: parseFloat(document.getElementById('income_annum').value),
+                loan_amount: parseFloat(document.getElementById('loan_amount').value),
+                loan_term: parseFloat(document.getElementById('loan_term').value),
+                cibil_score: parseFloat(document.getElementById('cibil_score').value),
+                residential_assets_value: parseFloat(document.getElementById('residential_assets_value').value),
+                commercial_assets_value: parseFloat(document.getElementById('commercial_assets_value').value),
+                luxury_assets_value: parseFloat(document.getElementById('luxury_assets_value').value),
+                bank_asset_value: parseFloat(document.getElementById('bank_asset_value').value)
+            };
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.detail || 'Prediction failed');
+                }
+
+                // Display results
+                const resultContainer = document.getElementById('resultContainer');
+                const isApproved = data.status === 'Approved';
+
+                resultContainer.classList.add('show', isApproved ? 'result-approved' : 'result-rejected');
+                document.getElementById('resultTitle').textContent = data.status === 'Approved' ? '✅ Loan Approved!' : '❌ Loan Rejected';
+                document.getElementById('resultMessage').textContent = data.message;
+                document.getElementById('resultStatus').textContent = data.status;
+                document.getElementById('resultConfidence').textContent = data.confidence.toFixed(2) + '%';
+                document.getElementById('resultApproval').textContent = data.approval_probability.toFixed(2) + '%';
+                document.getElementById('resultRejection').textContent = data.rejection_probability.toFixed(2) + '%';
+
+            } catch (error) {
+                const errorMessage = document.getElementById('errorMessage');
+                errorMessage.textContent = '❌ Error: ' + error.message + '. Make sure the API server is running at http://localhost:8000';
+                errorMessage.classList.add('show');
+            } finally {
+                document.getElementById('loading').classList.remove('show');
+                document.getElementById('submitBtn').disabled = false;
+            }
+        });
+    </script>
+</body>
+</html>
