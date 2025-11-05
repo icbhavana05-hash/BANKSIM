@@ -9,6 +9,7 @@ import {
   LogOut,
   PanelLeft,
   Users,
+  Sparkles,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -17,6 +18,8 @@ import {
   SheetTrigger,
 } from '@/components/ui/sheet';
 import { Skeleton } from '@/components/ui/skeleton';
+import { getSessionUser, logout } from '@/app/actions';
+import { ThemeToggle } from '@/components/theme-toggle';
 
 function NavLink({
   href,
@@ -33,8 +36,10 @@ function NavLink({
   return (
     <Link
       href={href}
-      className={`flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary ${
-        isActive ? 'bg-muted text-primary' : ''
+      className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all ${
+        isActive 
+          ? 'bg-primary/10 text-primary shadow-sm' 
+          : 'text-muted-foreground hover:text-foreground hover:bg-muted/50'
       }`}
     >
       {icon}
@@ -56,12 +61,15 @@ function MobileNav() {
         <nav className="grid gap-2 text-lg font-medium">
           <Link
             href="#"
-            className="flex items-center gap-2 text-lg font-semibold mb-4"
+            className="flex items-center gap-3 text-lg font-semibold mb-6"
           >
-            <Banknote className="h-6 w-6 text-primary" />
-            <span className="font-headline">BankSim</span>
+            <div className="relative">
+              <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full" />
+              <Banknote className="h-7 w-7 text-primary relative" />
+            </div>
+            <span className="font-headline text-xl bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">BankSim</span>
           </Link>
-          <NavLink href="/dashboard" icon={<Calculator className="h-5 w-5" />} label="Simulator" />
+          <NavLink href="/dashboard" icon={<Sparkles className="h-5 w-5" />} label="AI Simulator" />
           <NavLink href="/dashboard/customer-data" icon={<Users className="h-5 w-5" />} label="Customer Data" />
         </nav>
       </SheetContent>
@@ -71,22 +79,26 @@ function MobileNav() {
 
 function SidebarNav({ onLogout }: { onLogout: () => void }) {
   return (
-     <div className="hidden border-r bg-muted/40 md:block">
+     <div className="hidden border-r bg-card md:block">
       <div className="flex h-full max-h-screen flex-col gap-2">
-        <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
-          <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
-            <Banknote className="h-6 w-6 text-primary" />
-            <span className="font-headline text-xl">BankSim</span>
+        <div className="flex h-16 items-center border-b px-4 lg:h-[70px] lg:px-6">
+          <Link href="/dashboard" className="flex items-center gap-3 font-semibold group">
+            <div className="relative">
+              <div className="absolute inset-0 bg-primary/20 blur-xl rounded-full group-hover:bg-primary/30 transition-all" />
+              <Banknote className="h-7 w-7 text-primary relative" />
+            </div>
+            <span className="font-headline text-2xl bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">BankSim</span>
           </Link>
         </div>
-        <div className="flex-1">
-          <nav className="grid items-start px-2 text-sm font-medium lg:px-4">
-            <NavLink href="/dashboard" icon={<Calculator className="h-4 w-4" />} label="Simulator" />
+        <div className="flex-1 py-4">
+          <nav className="grid items-start gap-1 px-3 lg:px-4">
+            <NavLink href="/dashboard" icon={<Sparkles className="h-4 w-4" />} label="AI Simulator" />
             <NavLink href="/dashboard/customer-data" icon={<Users className="h-4 w-4" />} label="Customer Data" />
           </nav>
         </div>
-        <div className="mt-auto p-4">
-          <Button size="sm" className="w-full" onClick={onLogout}>
+        <div className="mt-auto p-4 space-y-3">
+          <ThemeToggle />
+          <Button size="sm" variant="outline" className="w-full" onClick={onLogout}>
             <LogOut className="mr-2 h-4 w-4" />
             Logout
           </Button>
@@ -101,16 +113,14 @@ function AuthGuard({ children }: { children: React.ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   useEffect(() => {
-    try {
-      const user = sessionStorage.getItem('user');
+    (async () => {
+      const user = await getSessionUser();
       if (user) {
         setIsAuthenticated(true);
       } else {
         router.replace('/');
       }
-    } catch (e) {
-      router.replace('/');
-    }
+    })();
   }, [router]);
   
   if (!isAuthenticated) {
@@ -139,26 +149,20 @@ export default function DashboardLayout({
   const router = useRouter();
   
   const handleLogout = () => {
-    try {
-      sessionStorage.removeItem('user');
-      router.push('/');
-    } catch (e) {
-      console.error('Failed to logout');
-    }
+    logout().finally(() => router.push('/'));
   };
 
   return (
     <AuthGuard>
-       <div className="grid min-h-screen w-full md:grid-cols-[220px_1fr] lg:grid-cols-[280px_1fr]">
+       <div className="grid min-h-screen w-full md:grid-cols-[240px_1fr] lg:grid-cols-[280px_1fr]">
         <SidebarNav onLogout={handleLogout} />
         <div className="flex flex-col">
-          <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:h-[60px] lg:px-6 md:hidden">
+          <header className="flex h-16 items-center gap-4 border-b bg-card px-4 lg:h-[70px] lg:px-6 md:hidden">
             <MobileNav />
-            <div className="w-full flex-1">
-              {/* Optional: Add search or other header elements for mobile */}
-            </div>
+            <div className="w-full flex-1" />
+            <ThemeToggle />
           </header>
-          <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6 bg-background">
+          <main className="flex flex-1 flex-col gap-6 p-4 lg:gap-8 lg:p-8 bg-gradient-to-br from-background to-muted/20">
             {children}
           </main>
         </div>

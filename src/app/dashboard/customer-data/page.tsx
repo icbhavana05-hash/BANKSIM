@@ -23,10 +23,11 @@ import {
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Settings, DollarSign, Users as UsersIcon } from 'lucide-react';
 import { Separator } from '@/components/ui/separator';
 import { Label } from '@/components/ui/label';
 import { useToast } from '@/hooks/use-toast';
+import { getBankState, saveBankState } from '@/app/actions';
 
 const configFormSchema = z.object({
   numProcesses: z.coerce.number().min(1).max(10),
@@ -60,30 +61,18 @@ export default function CustomerDataPage() {
   });
 
   useEffect(() => {
-    try {
-      const storedConfig = sessionStorage.getItem('bankConfig');
-      const storedCustomers = sessionStorage.getItem('bankCustomers');
-      const storedAvailable = sessionStorage.getItem('bankAvailable');
-
-      if (storedConfig) {
-        const parsedConfig = JSON.parse(storedConfig);
-        setConfig(parsedConfig);
-        configForm.reset(parsedConfig);
-        
-        if (storedCustomers) {
-            setCustomers(JSON.parse(storedCustomers));
-        }
-        if (storedAvailable) {
-            setAvailable(JSON.parse(storedAvailable));
-        }
-
+    (async () => {
+      const state = await getBankState();
+      if (state && state.config) {
+        setConfig(state.config);
+        configForm.reset(state.config);
+        setCustomers(state.customers || []);
+        setAvailable(state.available || []);
       } else {
-        // If no config, initialize with default
+        // initialize with defaults if nothing stored
         onConfigSubmit(configForm.getValues());
       }
-    } catch(e) {
-      console.error("Failed to load from session storage", e);
-    }
+    })();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function onConfigSubmit(values: z.infer<typeof configFormSchema>) {
@@ -145,20 +134,22 @@ export default function CustomerDataPage() {
     });
   };
 
-  const handleSaveToSession = () => {
-    try {
-      sessionStorage.setItem('bankConfig', JSON.stringify(config));
-      sessionStorage.setItem('bankCustomers', JSON.stringify(customers));
-      sessionStorage.setItem('bankAvailable', JSON.stringify(available));
+  const handleSaveToDb = async () => {
+    const res = await saveBankState({
+      config,
+      customers,
+      available,
+    });
+    if ('ok' in res && res.ok) {
       toast({
-        title: "Data Saved",
-        description: "Your simulation configuration and customer data have been saved.",
+        title: 'Data Saved',
+        description: 'Your simulation configuration and customer data have been saved to MongoDB.',
       });
-    } catch (e) {
+    } else {
       toast({
-        variant: "destructive",
-        title: "Save Failed",
-        description: "Could not save data to session storage.",
+        variant: 'destructive',
+        title: 'Save Failed',
+        description: (res as any).error || 'Could not save data.',
       });
     }
   };
@@ -174,14 +165,22 @@ export default function CustomerDataPage() {
 
   return (
     <div className="space-y-6">
-       <div className="flex items-center mb-6">
-        <h1 className="text-2xl lg:text-3xl font-bold font-headline tracking-tight">
-            Customer & Bank Data
-        </h1>
+       <div className="flex items-center mb-8">
+        <div className="space-y-1">
+          <h1 className="text-3xl lg:text-4xl font-bold font-headline tracking-tight bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+              Customer & Bank Data
+          </h1>
+          <p className="text-muted-foreground text-sm lg:text-base">
+            Configure simulation parameters and manage customer portfolios
+          </p>
+        </div>
       </div>
-      <Card>
+      <Card className="border-2 card-hover">
         <CardHeader>
-          <CardTitle>Bank Configuration</CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            <Settings className="h-5 w-5 text-primary" />
+            Bank Configuration
+          </CardTitle>
           <CardDescription>
             Define the number of customers and capital types for the simulation. This will reset the data below.
           </CardDescription>
@@ -237,9 +236,12 @@ export default function CustomerDataPage() {
 
       {config && (
         <>
-          <Card>
+          <Card className="border-2 card-hover">
             <CardHeader>
-              <CardTitle>Available Bank Capital</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <DollarSign className="h-5 w-5 text-accent" />
+                Available Bank Capital
+              </CardTitle>
               <CardDescription>Specify the number of available units for each capital type.</CardDescription>
             </CardHeader>
             <CardContent className="flex flex-wrap gap-4">
@@ -253,17 +255,25 @@ export default function CustomerDataPage() {
           </Card>
 
           <div className="space-y-4">
-            <CardHeader className="p-0">
-                <CardTitle>Customer Details</CardTitle>
-                <CardDescription>
+            <div className="space-y-2">
+                <h2 className="text-2xl font-bold flex items-center gap-2">
+                  <UsersIcon className="h-6 w-6 text-primary" />
+                  Customer Details
+                </h2>
+                <p className="text-muted-foreground">
                     Overview of each customer's financial state. You can edit their current loans and credit lines here.
-                </CardDescription>
-            </CardHeader>
+                </p>
+            </div>
             <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
               {customers.map((customer, pIndex) => (
-                <Card key={pIndex} className="flex flex-col">
+                <Card key={pIndex} className="flex flex-col border-2 card-hover">
                   <CardHeader>
-                    <CardTitle className="text-xl">C{customer.id} Details</CardTitle>
+                    <CardTitle className="text-xl flex items-center gap-2">
+                      <div className="h-8 w-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
+                        C{customer.id}
+                      </div>
+                      Customer Details
+                    </CardTitle>
                     <CardDescription className="space-y-2 pt-2">
                       <div className="space-y-1">
                         <Label htmlFor={`name-${pIndex}`}>Name</Label>
@@ -338,8 +348,8 @@ export default function CustomerDataPage() {
           
 
           <div className="flex justify-end mt-6">
-            <Button size="lg" onClick={handleSaveToSession}>
-                Save Data
+            <Button size="lg" onClick={handleSaveToDb} className="shadow-lg">
+                💾 Save Data to MongoDB
             </Button>
           </div>
         </>

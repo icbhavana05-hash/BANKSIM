@@ -3,6 +3,7 @@
 import { useState, useTransition, useEffect, useMemo } from 'react';
 import { getSafeSequence } from '@/app/actions';
 import type { SafeSequenceOutput } from '@/ai/flows/safe-sequence-determination';
+import { getBankState } from '@/app/actions';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -120,33 +121,23 @@ export function BankersAlgorithmSimulator() {
   const [requestVector, setRequestVector] = useState<number[]>([]);
   const [isRequestPending, startRequestTransition] = useTransition();
 
-  // Load from session storage on mount
+  // Load from MongoDB on mount
   useEffect(() => {
-    try {
-      const storedConfig = sessionStorage.getItem('bankConfig');
-      const storedCustomers = sessionStorage.getItem('bankCustomers');
-      const storedAvailable = sessionStorage.getItem('bankAvailable');
-      
-      if (storedConfig) {
-        const { numProcesses: processes, numResources: resources } = JSON.parse(storedConfig);
-        setNumProcesses(processes);
-        setNumResources(resources);
+    (async () => {
+      const state = await getBankState();
+      if (state && state.config) {
+        setNumProcesses(state.config.numProcesses);
+        setNumResources(state.config.numResources);
+        setCustomers(state.customers || []);
+        setAvailable(state.available || []);
+      } else {
+        toast({
+          variant: 'destructive',
+          title: 'No data found',
+          description: 'Please configure the simulation on the Customer Data page.',
+        });
       }
-      if (storedCustomers) {
-        setCustomers(JSON.parse(storedCustomers));
-      }
-      if (storedAvailable) {
-        setAvailable(JSON.parse(storedAvailable));
-      }
-
-    } catch (e) {
-      console.error("Could not load from session storage", e);
-      toast({
-        variant: "destructive",
-        title: "Failed to load data",
-        description: "Could not load simulation data from session storage. Please configure it on the Customer Data page.",
-      });
-    }
+    })();
   }, [toast]);
 
   
@@ -298,9 +289,12 @@ export function BankersAlgorithmSimulator() {
         need={need}
       />
 
-      <Card>
+      <Card className="border-2 card-hover">
         <CardHeader>
-          <CardTitle>Available Bank Capital</CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            <BrainCircuit className="h-5 w-5 text-primary" />
+            Available Bank Capital
+          </CardTitle>
           <CardDescription>This is the current available capital based on data from the Customer Data tab.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-wrap gap-4">
@@ -312,19 +306,22 @@ export function BankersAlgorithmSimulator() {
           ))}
         </CardContent>
         <CardFooter>
-          <Button size="lg" onClick={handleInitialCheck} disabled={isPending}>
+          <Button size="lg" onClick={handleInitialCheck} disabled={isPending} className="shadow-lg">
             {isPending ? (
-              <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Analyzing...</>
+              <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> AI Analyzing...</>
             ) : (
-              <><BrainCircuit className="mr-2 h-4 w-4" /> Check Initial System Safety</>
+              <><BrainCircuit className="mr-2 h-5 w-5" /> 🤖 AI Safety Check</>
             )}
           </Button>
         </CardFooter>
       </Card>
 
-      <Card>
+      <Card className="border-2 card-hover">
         <CardHeader>
-            <CardTitle>Simulate Customer Request</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <Lightbulb className="h-5 w-5 text-accent" />
+              Simulate Customer Request
+            </CardTitle>
             <CardDescription>Check if granting a new capital request for a customer is safe.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -362,11 +359,11 @@ export function BankersAlgorithmSimulator() {
             </div>
         </CardContent>
         <CardFooter>
-             <Button onClick={handleRequestCheck} disabled={isRequestPending}>
+             <Button onClick={handleRequestCheck} disabled={isRequestPending} className="shadow-lg">
                 {isRequestPending ? (
-                    <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Checking...</>
+                    <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> AI Checking...</>
                 ) : (
-                    <><Lightbulb className="mr-2 h-4 w-4" /> Check Request Safety</>
+                    <><Lightbulb className="mr-2 h-5 w-5" /> 💡 Check Request Safety</>
                 )}
             </Button>
         </CardFooter>
@@ -382,20 +379,25 @@ export function BankersAlgorithmSimulator() {
 
       {result && (!('explanation' in result) || !result.explanation) && (
         <Card className={cn(
-          "transition-all duration-500",
-          result.isSafe ? "border-accent" : "border-destructive"
+          "transition-all duration-500 border-2 shadow-lg",
+          result.isSafe ? "border-accent bg-accent/5" : "border-destructive bg-destructive/5"
         )}>
           <CardHeader className="flex flex-row items-center gap-4 space-y-0">
-             {result.isSafe ? 
-                <CheckCircle className="w-10 h-10 text-accent" /> : 
-                <XCircle className="w-10 h-10 text-destructive" />
-             }
+             <div className={cn(
+               "p-3 rounded-full",
+               result.isSafe ? "bg-accent/20" : "bg-destructive/20"
+             )}>
+               {result.isSafe ? 
+                  <CheckCircle className="w-8 h-8 text-accent" /> : 
+                  <XCircle className="w-8 h-8 text-destructive" />
+               }
+             </div>
             <div>
-              <CardTitle className={cn(result.isSafe ? "text-accent" : "text-destructive")}>
-                {result.isSafe ? 'System is in a Safe State' : 'System is in an Unsafe State'}
+              <CardTitle className={cn("text-2xl", result.isSafe ? "text-accent" : "text-destructive")}>
+                {result.isSafe ? '✅ System is Safe' : '⚠️ System is Unsafe'}
               </CardTitle>
-              <CardDescription>
-                The AI has analyzed the initial capital allocation state.
+              <CardDescription className="text-base mt-1">
+                AI has analyzed the initial capital allocation state
               </CardDescription>
             </div>
           </CardHeader>
@@ -424,9 +426,11 @@ export function BankersAlgorithmSimulator() {
         </Card>
       )}
 
-       <Card>
+       <Card className="border-2 card-hover">
           <CardHeader>
-            <CardTitle>Capital Usage Visualization</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              📊 Capital Usage Visualization
+            </CardTitle>
             <CardDescription>A visual summary of loaned vs. available capital.</CardDescription>
           </CardHeader>
           <CardContent className="h-[300px] w-full">

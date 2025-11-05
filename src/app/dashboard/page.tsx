@@ -6,23 +6,18 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Users } from 'lucide-react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
+import { getBankState } from '@/app/actions';
 
 export default function DashboardPage() {
   const [isConfigured, setIsConfigured] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    // Check if configuration exists in sessionStorage
-    try {
-      const storedConfig = sessionStorage.getItem('bankConfig');
-      if (storedConfig) {
-        setIsConfigured(true);
-      }
-    } catch (e) {
-      console.error("Could not read from session storage", e);
-    } finally {
+    (async () => {
+      const state = await getBankState();
+      if (state && state.config) setIsConfigured(true);
       setIsLoading(false);
-    }
+    })();
   }, []);
 
   if (isLoading) {
@@ -54,10 +49,15 @@ export default function DashboardPage() {
 
   return (
     <>
-      <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl lg:text-3xl font-bold font-headline tracking-tight">
-          Banker's Guide
-        </h1>
+      <div className="flex items-center justify-between mb-8">
+        <div className="space-y-1">
+          <h1 className="text-3xl lg:text-4xl font-bold font-headline tracking-tight bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+            AI Banker's Guide
+          </h1>
+          <p className="text-muted-foreground text-sm lg:text-base">
+            Analyze safe sequences using AI-powered deadlock detection
+          </p>
+        </div>
       </div>
       <BankersAlgorithmSimulator />
     </>
